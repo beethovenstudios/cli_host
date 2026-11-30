@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bvn-prompt>
+  <bvn-section id="cli_host.transcript" agents="cli"><p>{role}:
+{content}</p></bvn-section>
+  <bvn-section id="cli_host.transcript_left_out" agents="cli"><p>({count} earlier messages of this conversation are left out.)</p></bvn-section>
+  <bvn-section id="cli_host.transcript_earlier" agents="cli"><p>(Your earlier requests are briefs 1 to {last}; read any of them with read_brief.)</p></bvn-section>
+</bvn-prompt>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bvn-prompt>
+  <bvn-section id="cli_host.dialog.update.title" agents="cli"><p>Keep your CLIs up to date?</p></bvn-section>
+  <bvn-section id="cli_host.dialog.update.body" agents="cli"><p>A CLI that Beethoven drives falls behind its vendor's releases, and its list of models falls behind with it. If you choose On, Beethoven runs each CLI's own update command below once it is due, when nothing is using that CLI, and reads its version and models again afterwards. Each command listed here is the exact command that would run. If you choose Off, nothing is updated unless you press Update yourself.</p></bvn-section>
+  <bvn-section id="cli_host.dialog.update.line" agents="cli"><p>{name} {version}</p></bvn-section>
+  <bvn-section id="cli_host.dialog.update.on" agents="cli"><p>On</p></bvn-section>
+  <bvn-section id="cli_host.dialog.update.off" agents="cli"><p>Off</p></bvn-section>
+</bvn-prompt>

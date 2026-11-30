@@ -1,0 +1,71 @@
+{
+  "login_cooldown_s": {
+    "value": 300,
+    "label_key": "web_cli_host__login_cooldown",
+    "help_key": "web_cli_host__login_cooldown_help",
+    "min": 0,
+    "max": 3600
+  },
+  "call_timeout_s": {
+    "value": 900,
+    "label_key": "web_cli_host__call_timeout",
+    "help_key": "web_cli_host__call_timeout_help",
+    "min": 30,
+    "max": 900
+  },
+  "interrupt_grace_ms": {
+    "value": 3000,
+    "label_key": "web_cli_host__interrupt_grace",
+    "help_key": "web_cli_host__interrupt_grace_help",
+    "min": 0,
+    "max": 30000
+  },
+  "idle_stop_s": {
+    "value": 300,
+    "label_key": "web_cli_host__idle_stop",
+    "help_key": "web_cli_host__idle_stop_help",
+    "min": 0,
+    "max": 86400
+  },
+  "login_hold_s": {
+    "value": 600,
+    "label_key": "web_cli_host__login_hold",
+    "help_key": "web_cli_host__login_hold_help",
+    "min": 30,
+    "max": 3600
+  },
+  "max_sessions": {
+    "value": 4,
+    "label_key": "web_cli_host__max_sessions",
+    "help_key": "web_cli_host__max_sessions_help",
+    "min": 1,
+    "max": 32
+  },
+  "start_asks": {
+    "value": 3,
+    "label_key": "web_cli_host__start_asks",
+    "help_key": "web_cli_host__start_asks_help",
+    "min": 1,
+    "max": 10
+  },
+  "max_turns": {
+    "value": 60,
+    "label_key": "web_cli_host__max_turns",
+    "help_key": "web_cli_host__max_turns_help",
+    "min": 1,
+    "max": 1000
+  },
+  "auto_update": {
+    "value": "ask",
+    "choices": ["ask", "on", "off"],
+    "label_key": "web_cli_host__auto_update",
+    "help_key": "web_cli_host__auto_update_help"
+  },
+  "update_every_h": {
+    "value": 24,
+    "label_key": "web_cli_host__update_every_h",
+    "help_key": "web_cli_host__update_every_h_help",
+    "min": 1,
+    "max": 720
+  }
+}

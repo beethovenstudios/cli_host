@@ -1,0 +1,1103 @@
+{
+ "powershell": {
+  "ci": true,
+  "tails": [
+   "\\s*\\|\\s*(?:Select-String|sls)(?:\\s+(?:-(?:SimpleMatch|CaseSensitive)(?!\\w)|-Pattern\\s+(?:'[^']*'|\"[^\"]*\"|[^\\s|'\"-][^\\s|]*)|(?:'[^']*'|\"[^\"]*\"|[^\\s|'\"-][^\\s|]*)))+",
+   "\\s*\\|\\s*Select-Object\\s+[\\w,*\\s-]+",
+   "\\s*\\|\\s*Format-Table(?:\\s+[\\w,*\\s-]+)?",
+   "\\s*\\|\\s*Out-String(?:\\s+-[A-Za-z]+(?:\\s+\\d+)?)*",
+   "\\s*\\|\\s*Sort-Object(?:\\s+[\\w,*\\s-]+)?",
+   "\\s*\\|\\s*Measure-Object(?:\\s+[\\w,*\\s-]+)?",
+   "\\s*\\|\\s*Format-(?:List|Wide)(?:\\s+[\\w,*\\s-]+)?"
+  ],
+  "chain": {
+   "joints": [
+    ";"
+   ],
+   "folder": [
+    "cd",
+    "Set-Location",
+    "sl",
+    "chdir"
+   ],
+   "folder_flags": [
+    "-Path",
+    "-LiteralPath",
+    "/d"
+   ],
+   "echo": [
+    "echo",
+    "Write-Output",
+    "Write-Host",
+    "write"
+   ],
+   "empty": [
+    "exit",
+    "$true"
+   ],
+   "here": [
+    "pwd",
+    "Get-Location",
+    "gl"
+   ],
+   "bare_string": {
+    "escape": "`",
+    "escapes": {
+     "n": "\n",
+     "t": "\t",
+     "r": "\r"
+    }
+   },
+   "quiet": [
+    "2>$null",
+    "2>&1"
+   ],
+   "refuse": "[|<>&;\\r\\n]",
+   "refuse_raw": "`|\\$\\(",
+   "root_folders": [
+    "(?:^|/)\\.bvn/(?:tree|stage)(?:/[^/]*)?$"
+   ],
+   "assign": "^\\$\\w+\\s*=\\s*(?:\\d+|'[^']*'|\"[^\"`$]*\")$",
+   "guard": "^if\\s*\\(\\s*Test-Path\\s+(?:-(?:Path|LiteralPath)\\s+)?[\\w./\\'\"-]+\\s*\\)\\s*\\{(.*)\\}$",
+   "script_stages": {
+    "stage": "\\s*\\|\\s*(?:ForEach-Object|Where-Object)\\b((?:'[^']*'|\"[^\"]*\"|[^|'\"])*)$",
+    "tokens": [
+     "-(?:Begin|Process|End)(?!\\w)",
+     "-(?:f|match|notmatch|like|notlike|eq|ne|gt|lt|ge|le|and|or|not|contains|notcontains|in|replace|split)(?!\\w)",
+     "\\$\\w+(?:\\.(?:Name|FullName|Length|Count|Extension|BaseName|Trim|TrimEnd|TrimStart|ToUpper|ToLower|Substring|Split|Replace|Contains|StartsWith|EndsWith|LineNumber|Line|Path|Filename)(?!\\w))*(?:\\+\\+|--)?",
+     "(?:Name|FullName|Length|Extension)(?!\\w)",
+     "\\d+(?:\\.\\d+)?(?!\\w)",
+     "\"(?:[^\"`$]|\\$\\w|\\$\\(\\$\\w+(?:\\.(?:Name|FullName|Length|Extension|LineNumber|Line|Path|Filename|Trim|TrimEnd|TrimStart)(?!\\w)(?:\\(\\))?)*\\))*\"",
+     "'[^']*'",
+     "[{}(),;]",
+     "[-+*/%]?=",
+     "[+*/%]",
+     "-(?=\\s)",
+     "(?:if|else|elseif)(?!\\w)",
+     "\\[\\d+\\]"
+    ]
+   }
+  },
+  "lookups": [
+   {
+    "words": [
+     "Get-ChildItem",
+     "gci",
+     "dir",
+     "ls"
+    ],
+    "tool": "list_files",
+    "args": {
+     "path": "",
+     "pattern": "*"
+    },
+    "positional": [
+     "path"
+    ],
+    "cwd": "always",
+    "flags": {
+     "-Force": {},
+     "-Name": {},
+     "-File": {},
+     "-Directory": {},
+     "-Hidden": {},
+     "-Recurse": {
+      "set": {
+       "pattern": "**/*"
+      }
+     },
+     "-R": {
+      "set": {
+       "pattern": "**/*"
+      }
+     },
+     "-Depth": {
+      "takes": true
+     },
+     "-Exclude": {
+      "takes": true
+     },
+     "-ErrorAction": {
+      "takes": true
+     },
+     "-Path": {
+      "value": "path"
+     },
+     "-LiteralPath": {
+      "value": "path"
+     },
+     "-Filter": {
+      "value": "pattern"
+     },
+     "-Include": {
+      "value": "pattern"
+     }
+    },
+    "rest": "path",
+    "list_separator": ","
+   },
+   {
+    "words": [
+     "Test-Path"
+    ],
+    "tool": "path_exists",
+    "args": {
+     "path": ""
+    },
+    "positional": [
+     "path"
+    ],
+    "require": [
+     "path"
+    ],
+    "cwd": "always",
+    "flags": {
+     "-PathType": {
+      "takes": true
+     },
+     "-ErrorAction": {
+      "takes": true
+     },
+     "-Path": {
+      "value": "path"
+     },
+     "-LiteralPath": {
+      "value": "path"
+     }
+    }
+   },
+   {
+    "words": [
+     "Get-Content",
+     "gc",
+     "cat",
+     "type"
+    ],
+    "tool": "read_file",
+    "args": {
+     "path": ""
+    },
+    "positional": [
+     "path"
+    ],
+    "require": [
+     "path"
+    ],
+    "cwd": "always",
+    "flags": {
+     "-Raw": {},
+     "-Encoding": {
+      "takes": true
+     },
+     "-ReadCount": {
+      "takes": true
+     },
+     "-ErrorAction": {
+      "takes": true
+     },
+     "-Path": {
+      "value": "path"
+     },
+     "-LiteralPath": {
+      "value": "path"
+     },
+     "-TotalCount": {
+      "value": "to",
+      "set": {
+       "from": "1"
+      }
+     },
+     "-Head": {
+      "value": "to",
+      "set": {
+       "from": "1"
+      }
+     }
+    },
+    "rest": "path",
+    "list_separator": ","
+   },
+   {
+    "words": [
+     "Select-String",
+     "sls"
+    ],
+    "tool": "search",
+    "args": {
+     "text": "",
+     "path": "",
+     "glob": "",
+     "regex": true
+    },
+    "positional": [
+     "text",
+     "path"
+    ],
+    "require": [
+     "text"
+    ],
+    "cwd": "always",
+    "flags": {
+     "-Pattern": {
+      "value": "text"
+     },
+     "-Path": {
+      "value": "path"
+     },
+     "-LiteralPath": {
+      "value": "path"
+     },
+     "-SimpleMatch": {
+      "set": {
+       "regex": false
+      }
+     }
+    }
+   },
+   {
+    "words": [
+     "rg"
+    ],
+    "tool": "search",
+    "args": {
+     "text": "",
+     "path": "",
+     "glob": "",
+     "regex": true
+    },
+    "positional": [
+     "text",
+     "path"
+    ],
+    "require": [
+     "text"
+    ],
+    "cwd": "always",
+    "clusters": true,
+    "flags": {
+     "-n": {},
+     "--line-number": {},
+     "-H": {},
+     "--no-heading": {},
+     "-l": {},
+     "--files-with-matches": {},
+     "--hidden": {},
+     "-S": {},
+     "-i": {
+      "set": {
+       "ignore_case": true
+      }
+     },
+     "--ignore-case": {
+      "set": {
+       "ignore_case": true
+      }
+     },
+     "-F": {
+      "set": {
+       "regex": false
+      }
+     },
+     "--fixed-strings": {
+      "set": {
+       "regex": false
+      }
+     },
+     "-g": {
+      "value": "glob",
+      "unless_starts": "!"
+     },
+     "--glob": {
+      "value": "glob",
+      "unless_starts": "!"
+     }
+    }
+   },
+   {
+    "words": [
+     "history"
+    ],
+    "tool": "history",
+    "args": {
+     "against": "run_start",
+     "path": ""
+    }
+   },
+   {
+    "words": [
+     "git"
+    ],
+    "dash_c": true,
+    "sub": [
+     "status"
+    ],
+    "tool": "history",
+    "args": {
+     "against": "run_start",
+     "path": ""
+    },
+    "flags": {
+     "--short": {},
+     "-s": {},
+     "--porcelain": {},
+     "--branch": {},
+     "-b": {}
+    }
+   },
+   {
+    "words": [
+     "git"
+    ],
+    "dash_c": true,
+    "sub": [
+     "log"
+    ],
+    "tool": "history",
+    "args": {
+     "against": "run_start",
+     "path": ""
+    },
+    "flags": {
+     "--oneline": {},
+     "--stat": {},
+     "--no-color": {},
+     "-n": {
+      "takes": true
+     },
+     "re:^-\\d+$": {}
+    }
+   },
+   {
+    "words": [
+     "git"
+    ],
+    "dash_c": true,
+    "sub": [
+     "diff"
+    ],
+    "tool": "history",
+    "args": {
+     "against": "run_start",
+     "path": ""
+    },
+    "revs": {
+     "HEAD": {
+      "set": {
+       "against": "head"
+      }
+     },
+     "run_start": {
+      "set": {
+       "against": "run_start"
+      }
+     }
+    },
+    "separator": "--",
+    "each": "path",
+    "cwd": "named",
+    "flags": {
+     "--stat": {},
+     "--name-only": {},
+     "--name-status": {},
+     "--no-color": {}
+    }
+   },
+   {
+    "words": [
+     "git"
+    ],
+    "dash_c": true,
+    "sub": [
+     "show"
+    ],
+    "tool": "history",
+    "args": {
+     "against": "run_start",
+     "path": ""
+    },
+    "revs": {
+     "HEAD": {
+      "set": {
+       "against": "head"
+      }
+     },
+     "run_start": {
+      "set": {
+       "against": "run_start"
+      }
+     }
+    },
+    "separator": "--",
+    "each": "path",
+    "cwd": "named",
+    "flags": {
+     "--stat": {},
+     "--name-only": {},
+     "--name-status": {},
+     "--no-color": {},
+     "--oneline": {}
+    }
+   },
+   {
+    "words": [
+     "python",
+     "python3",
+     "py"
+    ],
+    "sub": [
+     "--version",
+     "-V"
+    ],
+    "tool": "tool_version",
+    "args": {
+     "program": ""
+    },
+    "word_arg": "program",
+    "cwd": "never",
+    "flags": {}
+   },
+   {
+    "words": [
+     "python",
+     "python3",
+     "py"
+    ],
+    "sub": [
+     "-m pytest",
+     "-m unittest"
+    ],
+    "tool": "project_tests",
+    "args": {
+     "target": ""
+    },
+    "positional": [
+     "target"
+    ],
+    "ignore_rest": true,
+    "cwd": "never",
+    "flags": {
+     "-q": {},
+     "-v": {},
+     "-vv": {},
+     "-x": {},
+     "-s": {},
+     "-rA": {},
+     "-rf": {},
+     "-rfE": {},
+     "--tb": {},
+     "--no-header": {},
+     "--disable-warnings": {},
+     "--maxfail": {},
+     "-k": {
+      "takes": true
+     }
+    }
+   },
+   {
+    "words": [
+     "pytest",
+     "py.test"
+    ],
+    "tool": "project_tests",
+    "args": {
+     "target": ""
+    },
+    "positional": [
+     "target"
+    ],
+    "ignore_rest": true,
+    "cwd": "never",
+    "flags": {
+     "-q": {},
+     "-v": {},
+     "-vv": {},
+     "-x": {},
+     "-s": {},
+     "-rA": {},
+     "-rf": {},
+     "-rfE": {},
+     "--tb": {},
+     "--no-header": {},
+     "--disable-warnings": {},
+     "--maxfail": {},
+     "-k": {
+      "takes": true
+     }
+    }
+   },
+   {
+    "words": [
+     "npm"
+    ],
+    "sub": [
+     "test"
+    ],
+    "tool": "project_tests",
+    "args": {
+     "target": ""
+    },
+    "cwd": "never",
+    "flags": {}
+   },
+   {
+    "words": [
+     "cargo"
+    ],
+    "sub": [
+     "test"
+    ],
+    "tool": "project_tests",
+    "args": {
+     "target": ""
+    },
+    "positional": [
+     "target"
+    ],
+    "ignore_rest": true,
+    "cwd": "never",
+    "flags": {
+     "--quiet": {},
+     "-q": {}
+    }
+   },
+   {
+    "words": [
+     "go"
+    ],
+    "sub": [
+     "test"
+    ],
+    "tool": "project_tests",
+    "args": {
+     "target": ""
+    },
+    "positional": [
+     "target"
+    ],
+    "ignore_rest": true,
+    "cwd": "never",
+    "flags": {
+     "-v": {},
+     "-count": {
+      "takes": true
+     }
+    }
+   }
+  ]
+ },
+ "posix_sh": {
+  "ci": false,
+  "tails": [
+   "\\s*\\|\\s*grep(?:\\s+(?:-[A-Za-z]+|(?:'[^']*'|\"[^\"]*\"|[^\\s|'\"-][^\\s|]*)))+"
+  ],
+  "chain": {
+   "joints": [
+    "&&",
+    ";"
+   ],
+   "folder": [
+    "cd",
+    "pushd"
+   ],
+   "folder_flags": [
+    "-P",
+    "-L",
+    "--"
+   ],
+   "echo": [
+    "echo",
+    "printf"
+   ],
+   "empty": [
+    "exit",
+    "true",
+    ":"
+   ],
+   "here": [
+    "pwd"
+   ],
+   "quiet": [
+    "2>/dev/null",
+    "2>&1"
+   ],
+   "refuse": "[|<>&;\\r\\n]",
+   "refuse_raw": "`|\\$\\(",
+   "root_folders": [
+    "(?:^|/)\\.bvn/(?:tree|stage)(?:/[^/]*)?$"
+   ]
+  },
+  "lookups": [
+   {
+    "words": [
+     "ls"
+    ],
+    "tool": "list_files",
+    "args": {
+     "path": "",
+     "pattern": "*"
+    },
+    "positional": [
+     "path"
+    ],
+    "cwd": "always",
+    "clusters": true,
+    "flags": {
+     "-a": {},
+     "-l": {},
+     "-A": {},
+     "-h": {},
+     "-1": {},
+     "-F": {},
+     "-t": {},
+     "-S": {},
+     "-r": {},
+     "-d": {},
+     "-p": {},
+     "--": {},
+     "-R": {
+      "set": {
+       "pattern": "**/*"
+      }
+     }
+    }
+   },
+   {
+    "words": [
+     "find"
+    ],
+    "tool": "list_files",
+    "args": {
+     "path": "",
+     "pattern": "**/*"
+    },
+    "positional": [
+     "path"
+    ],
+    "cwd": "always",
+    "flags": {
+     "-type": {
+      "takes": true
+     }
+    }
+   },
+   {
+    "words": [
+     "cat"
+    ],
+    "tool": "read_file",
+    "args": {
+     "path": ""
+    },
+    "positional": [
+     "path"
+    ],
+    "require": [
+     "path"
+    ],
+    "cwd": "always",
+    "flags": {
+     "--": {}
+    },
+    "rest": "path"
+   },
+   {
+    "words": [
+     "head"
+    ],
+    "tool": "read_file",
+    "args": {
+     "path": ""
+    },
+    "positional": [
+     "path"
+    ],
+    "require": [
+     "path"
+    ],
+    "cwd": "always",
+    "flags": {
+     "--": {},
+     "-n": {
+      "value": "to",
+      "set": {
+       "from": "1"
+      }
+     }
+    }
+   },
+   {
+    "words": [
+     "grep"
+    ],
+    "tool": "search",
+    "args": {
+     "text": "",
+     "path": "",
+     "glob": "",
+     "regex": true
+    },
+    "positional": [
+     "text",
+     "path"
+    ],
+    "require": [
+     "text"
+    ],
+    "cwd": "always",
+    "clusters": true,
+    "flags": {
+     "-r": {},
+     "-R": {},
+     "-n": {},
+     "-H": {},
+     "-I": {},
+     "-l": {},
+     "-E": {},
+     "--": {},
+     "-i": {
+      "set": {
+       "ignore_case": true
+      }
+     },
+     "-F": {
+      "set": {
+       "regex": false
+      }
+     },
+     "--include": {
+      "value": "glob"
+     }
+    }
+   },
+   {
+    "words": [
+     "rg"
+    ],
+    "tool": "search",
+    "args": {
+     "text": "",
+     "path": "",
+     "glob": "",
+     "regex": true
+    },
+    "positional": [
+     "text",
+     "path"
+    ],
+    "require": [
+     "text"
+    ],
+    "cwd": "always",
+    "clusters": true,
+    "flags": {
+     "-n": {},
+     "--line-number": {},
+     "-H": {},
+     "--no-heading": {},
+     "-l": {},
+     "--files-with-matches": {},
+     "--hidden": {},
+     "-S": {},
+     "-i": {
+      "set": {
+       "ignore_case": true
+      }
+     },
+     "--ignore-case": {
+      "set": {
+       "ignore_case": true
+      }
+     },
+     "-F": {
+      "set": {
+       "regex": false
+      }
+     },
+     "--fixed-strings": {
+      "set": {
+       "regex": false
+      }
+     },
+     "-g": {
+      "value": "glob",
+      "unless_starts": "!"
+     },
+     "--glob": {
+      "value": "glob",
+      "unless_starts": "!"
+     }
+    }
+   },
+   {
+    "words": [
+     "history"
+    ],
+    "tool": "history",
+    "args": {
+     "against": "run_start",
+     "path": ""
+    }
+   },
+   {
+    "words": [
+     "git"
+    ],
+    "dash_c": true,
+    "sub": [
+     "status"
+    ],
+    "tool": "history",
+    "args": {
+     "against": "run_start",
+     "path": ""
+    },
+    "flags": {
+     "--short": {},
+     "-s": {},
+     "--porcelain": {},
+     "--branch": {},
+     "-b": {}
+    }
+   },
+   {
+    "words": [
+     "git"
+    ],
+    "dash_c": true,
+    "sub": [
+     "log"
+    ],
+    "tool": "history",
+    "args": {
+     "against": "run_start",
+     "path": ""
+    },
+    "flags": {
+     "--oneline": {},
+     "--stat": {},
+     "--no-color": {},
+     "-n": {
+      "takes": true
+     },
+     "re:^-\\d+$": {}
+    }
+   },
+   {
+    "words": [
+     "git"
+    ],
+    "dash_c": true,
+    "sub": [
+     "diff"
+    ],
+    "tool": "history",
+    "args": {
+     "against": "run_start",
+     "path": ""
+    },
+    "revs": {
+     "HEAD": {
+      "set": {
+       "against": "head"
+      }
+     },
+     "run_start": {
+      "set": {
+       "against": "run_start"
+      }
+     }
+    },
+    "separator": "--",
+    "each": "path",
+    "cwd": "named",
+    "flags": {
+     "--stat": {},
+     "--name-only": {},
+     "--name-status": {},
+     "--no-color": {}
+    }
+   },
+   {
+    "words": [
+     "git"
+    ],
+    "dash_c": true,
+    "sub": [
+     "show"
+    ],
+    "tool": "history",
+    "args": {
+     "against": "run_start",
+     "path": ""
+    },
+    "revs": {
+     "HEAD": {
+      "set": {
+       "against": "head"
+      }
+     },
+     "run_start": {
+      "set": {
+       "against": "run_start"
+      }
+     }
+    },
+    "separator": "--",
+    "each": "path",
+    "cwd": "named",
+    "flags": {
+     "--stat": {},
+     "--name-only": {},
+     "--name-status": {},
+     "--no-color": {},
+     "--oneline": {}
+    }
+   },
+   {
+    "words": [
+     "python",
+     "python3",
+     "py"
+    ],
+    "sub": [
+     "--version",
+     "-V"
+    ],
+    "tool": "tool_version",
+    "args": {
+     "program": ""
+    },
+    "word_arg": "program",
+    "cwd": "never",
+    "flags": {}
+   },
+   {
+    "words": [
+     "python",
+     "python3",
+     "py"
+    ],
+    "sub": [
+     "-m pytest",
+     "-m unittest"
+    ],
+    "tool": "project_tests",
+    "args": {
+     "target": ""
+    },
+    "positional": [
+     "target"
+    ],
+    "ignore_rest": true,
+    "cwd": "never",
+    "flags": {
+     "-q": {},
+     "-v": {},
+     "-vv": {},
+     "-x": {},
+     "-s": {},
+     "-rA": {},
+     "-rf": {},
+     "-rfE": {},
+     "--tb": {},
+     "--no-header": {},
+     "--disable-warnings": {},
+     "--maxfail": {},
+     "-k": {
+      "takes": true
+     }
+    }
+   },
+   {
+    "words": [
+     "pytest",
+     "py.test"
+    ],
+    "tool": "project_tests",
+    "args": {
+     "target": ""
+    },
+    "positional": [
+     "target"
+    ],
+    "ignore_rest": true,
+    "cwd": "never",
+    "flags": {
+     "-q": {},
+     "-v": {},
+     "-vv": {},
+     "-x": {},
+     "-s": {},
+     "-rA": {},
+     "-rf": {},
+     "-rfE": {},
+     "--tb": {},
+     "--no-header": {},
+     "--disable-warnings": {},
+     "--maxfail": {},
+     "-k": {
+      "takes": true
+     }
+    }
+   },
+   {
+    "words": [
+     "npm"
+    ],
+    "sub": [
+     "test"
+    ],
+    "tool": "project_tests",
+    "args": {
+     "target": ""
+    },
+    "cwd": "never",
+    "flags": {}
+   },
+   {
+    "words": [
+     "cargo"
+    ],
+    "sub": [
+     "test"
+    ],
+    "tool": "project_tests",
+    "args": {
+     "target": ""
+    },
+    "positional": [
+     "target"
+    ],
+    "ignore_rest": true,
+    "cwd": "never",
+    "flags": {
+     "--quiet": {},
+     "-q": {}
+    }
+   },
+   {
+    "words": [
+     "go"
+    ],
+    "sub": [
+     "test"
+    ],
+    "tool": "project_tests",
+    "args": {
+     "target": ""
+    },
+    "positional": [
+     "target"
+    ],
+    "ignore_rest": true,
+    "cwd": "never",
+    "flags": {
+     "-v": {},
+     "-count": {
+      "takes": true
+     }
+    }
+   }
+  ]
+ }
+}
