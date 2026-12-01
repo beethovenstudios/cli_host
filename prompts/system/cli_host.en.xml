@@ -12,7 +12,7 @@
   <bvn-section id="cli_host.planner.interview_only.redaction" agents="planner" tags="redaction"><p>Names and other private details in the questions and in what you read may be shown as stand-in names, or as bracketed labels such as [GIVEN_1]. Treat each as the real thing and copy it exactly as shown in every answer you give. Never guess the real value and never ask for it.</p></bvn-section>
   <bvn-section id="cli_host.continue" agents="cli"><p>Send the subagent {subagent} the message {ticket}.</p></bvn-section>
   <bvn-section id="cli_host.cannot_serve" agents="cli"><p>Beethoven cannot serve {tool} as it was called.</p></bvn-section>
-  <bvn-section id="cli_host.no_owner" agents="cli"><p>Beethoven has no work to serve this call under.</p></bvn-section>
+  <bvn-section id="cli_host.no_agent" agents="cli"><p>Beethoven has no work to serve this call under.</p></bvn-section>
   <bvn-section id="cli_host.verdict_late" agents="cli"><p>Beethoven did not answer this call in time and has refused it. Make the same call again if you still need it.</p></bvn-section>
   <bvn-section id="cli_host.not_installed" agents="cli"><p>cli plugin {plugin}: {program} is not installed; install it from the Endpoints panel</p></bvn-section>
   <bvn-section id="cli_host.program_unusable" agents="cli"><p>cli plugin {plugin}: the program {program} cannot be used: {why}</p></bvn-section>
