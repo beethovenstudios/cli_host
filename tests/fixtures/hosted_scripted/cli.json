@@ -1,0 +1,43 @@
+{
+  "contract": 1,
+  "display_name": "Scripted",
+  "binary": "scripted_cli",
+  "search_dirs": { "windows": ["%USERPROFILE%\\.echo\\bin"], "posix": ["~/.echo/bin"] },
+  "login_args": ["login"],
+  "status_args": ["status"],
+  "list_models_args": [],
+  "usage_args": [],
+  "install": { "windows_ps_url": "https://example.invalid/install.ps1", "posix_sh_cmd": "echo install" },
+  "notice": "",
+  "models": [{ "id": "small", "on": true }, { "id": "large", "on": true }],
+  "effort": { "word": "effort", "values": ["low", "high"], "note": "Two levels." },
+  "env": { "unset": ["ECHO_API_KEY"], "keep": [], "set_names": ["NO_COLOR"] },
+  "literals": [],
+  "modes": {
+    "text": { "process": "once", "framing": "lines", "prompt_via": "stdin",
+              "takes_effort": true, "served": "proven" },
+    "conversation": { "process": "kept", "framing": "lines", "prompt_via": "stdin",
+                      "takes_effort": true, "concurrent": true, "served": "proven" },
+    "server": { "process": "kept", "framing": "lines", "prompt_via": "stdin",
+                "takes_effort": true, "concurrent": true, "served": "proven" }
+  },
+  "tools": { "Spawn": { "form": "spawn" }, "Grep": { "form": "answer" } },
+  "mcp": {
+    "offered": true,
+    "reason": "",
+    "process": "kept", "framing": "lines", "prompt_via": "stdin", "takes_effort": true, "concurrent": true,
+    "served": "proven", "spawn_tool": "Spawn", "pairing": "call-id", "pairing_meta": "call_id", "mid_turn_messages": false,
+    "hook_fail": { "exit_code": 2, "stdout": "" }, "hook_timeout_max_s": 600
+  },
+  "process": {
+    "mode": "server",
+    "carries": ["server", "conversation", "mcp", "subagents"],
+    "sends_route_models": true,
+    "per_session": ["model", "effort", "system_prompt", "cwd", "mcp", "served", "max_turns"],
+    "init_per_session": true,
+    "host": { "model": "small", "effort": "low", "background": true,
+              "subagent_fields": ["model", "effort", "system_prompt", "base_url", "key_env"] }
+  },
+  "note": "A test plugin; it names no real program.",
+  "sources": { "binary": "none" }
+}

@@ -1,0 +1,16 @@
+{
+  "manifest": 1,
+  "id": "hosted_router",
+  "name": "Hosted Router",
+  "version": "0.1.0",
+  "api": 1,
+  "entry": "main.js",
+  "requires": ["cli_host"],
+  "capabilities": {
+    "folder": {},
+    "clock": {},
+    "config": {},
+    "relay": {},
+    "serve": {}
+  }
+}

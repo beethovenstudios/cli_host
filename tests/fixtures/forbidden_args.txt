@@ -1,0 +1,18 @@
+# Arguments no product CLI plugin manifest may list among its literals: each one turns the
+# CLI's own approvals or sandbox off, so the CLI would act on the user's machine with nobody
+# asked. One argument per line; lines starting with # are comments.
+--dangerously-skip-permissions
+--always-approve
+bypassPermissions
+acceptEdits
+auto
+danger-full-access
+--dangerously-bypass-hook-trust
+# Flags that make the CLI drop the hook settings, or the user-side switches it rides on.
+--safe-mode
+--bare
+--pure
+# Flags that put the CLI back in charge of its own tools: the tools reach Beethoven through the hook.
+# (--tools is not one: it only takes the CLI's own tools away, which a CLI that leads needs.)
+--allowedTools
+--disallowedTools

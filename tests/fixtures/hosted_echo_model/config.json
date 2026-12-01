@@ -1,0 +1,31 @@
+{
+  "program": {
+    "value": "",
+    "label_key": "web_hosted_echo_model__program",
+    "help_key": "web_hosted_echo_model__program_help"
+  },
+  "models_on": {
+    "value": null,
+    "label_key": "web_hosted_echo_model__models_on",
+    "help_key": "web_hosted_echo_model__models_on_help",
+    "item": { "type": "string", "form": "model_id" },
+    "choices_of": "models"
+  },
+  "routes": {
+    "value": [],
+    "label_key": "web_hosted_echo_model__routes",
+    "help_key": "web_hosted_echo_model__routes_help",
+    "key": "register",
+    "entry": {
+      "register": { "type": "string", "required": true, "form": "name" },
+      "model": { "type": "string", "required": true, "form": "name" },
+      "effort": { "type": "string" },
+      "program": { "type": "string", "form": "absolute_path" },
+      "delegate": { "type": "boolean" },
+      "base_url": { "type": "string" },
+      "api_key_env": { "type": "string" },
+      "api_key": { "type": "string", "secret": true },
+      "stand_in": { "type": "boolean" }
+    }
+  }
+}

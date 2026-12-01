@@ -1,0 +1,35 @@
+{
+  "contract": 1,
+  "display_name": "Ship",
+  "binary": "ship_cli",
+  "install": {
+    "windows_ps_url": "https://example.invalid/install.ps1",
+    "posix_sh_cmd": "echo install"
+  },
+  "login_args": [
+    "login"
+  ],
+  "status_args": [
+    "status"
+  ],
+  "list_models_args": [],
+  "usage_args": [],
+  "notice": "",
+  "modes": {
+    "text": {
+      "process": "once",
+      "framing": "lines",
+      "prompt_via": "stdin",
+      "takes_effort": false,
+      "served": "proven"
+    },
+    "server": {
+      "process": "kept",
+      "framing": "lines",
+      "prompt_via": "stdin",
+      "takes_effort": false,
+      "served": "proven"
+    }
+  },
+  "note": "A test plugin; it names no real program."
+}

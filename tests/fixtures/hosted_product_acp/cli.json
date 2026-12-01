@@ -1,0 +1,22 @@
+{
+  "contract": 1,
+  "display_name": "Product ACP",
+  "binary": "acp_cli",
+  "notice": "",
+  "login_args": [],
+  "status_args": [],
+  "list_models_args": [],
+  "usage_args": [],
+  "models": [{ "id": "small", "on": true }, { "id": "large", "on": true }],
+  "env": { "unset": [], "keep": [], "set_names": [] },
+  "literals": ["acp"],
+  "modes": {
+    "text": { "process": "once", "framing": "lines", "prompt_via": "stdin", "takes_effort": false,
+              "served": "proven" },
+    "server": { "process": "kept", "framing": "jsonrpc", "prompt_via": "none", "takes_effort": false,
+                "served": "proven", "jsonrpc_version": true, "concurrent": true }
+  },
+  "kept_folder": true,
+  "note": "A test plugin laid out as a product vendor; it names no real program. Its facts are loaded as they stand: the text mode stays unproven.",
+  "sources": { "binary": "none" }
+}

@@ -1,0 +1,27 @@
+{
+  "manifest": 1,
+  "id": "hosted_scripted",
+  "name": "Hosted Scripted",
+  "version": "0.1.0",
+  "api": 1,
+  "entry": "main.js",
+  "requires": ["cli_host"],
+  "provides": {
+    "llm_style": { "styles": ["cli"] },
+    "route_source": {},
+    "account": {}
+  },
+  "capabilities": {
+    "process": { "programs": ["scripted_cli"], "max_live": 1, "per": "plugin" },
+    "folder": {},
+    "clock": {},
+    "usage": {},
+    "config": {},
+    "prompts": {},
+    "installer": {},
+    "console": {},
+    "relay": {},
+    "serve": {},
+    "locale": { "prefix": "web_hosted_scripted__" }
+  }
+}

@@ -2,7 +2,7 @@
   "manifest": 1,
   "id": "cli_host",
   "name": "CLI Host",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "api": 1,
   "entry": "host.js",
   "library": true,

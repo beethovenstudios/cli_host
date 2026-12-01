@@ -1,0 +1,24 @@
+{
+  "program": {
+    "value": "",
+    "label_key": "web_hosted_echo_multi__program",
+    "help_key": "web_hosted_echo_multi__program_help"
+  },
+  "routes": {
+    "value": [],
+    "label_key": "web_hosted_echo_multi__routes",
+    "help_key": "web_hosted_echo_multi__routes_help",
+    "key": "register",
+    "entry": {
+      "register": { "type": "string", "required": true, "form": "name" },
+      "model": { "type": "string", "required": true, "form": "name" },
+      "effort": { "type": "string" },
+      "program": { "type": "string", "form": "absolute_path" },
+      "delegate": { "type": "boolean" },
+      "base_url": { "type": "string" },
+      "api_key_env": { "type": "string" },
+      "api_key": { "type": "string", "secret": true },
+      "stand_in": { "type": "boolean" }
+    }
+  }
+}

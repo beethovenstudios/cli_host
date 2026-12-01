@@ -1,0 +1,40 @@
+{
+  "contract": 1,
+  "display_name": "Echo Host",
+  "binary": "host_cli",
+  "search_dirs": { "windows": ["%USERPROFILE%\\.echo\\bin"], "posix": ["~/.echo/bin"] },
+  "login_args": ["login"],
+  "status_args": ["status"],
+  "list_models_args": [],
+  "usage_args": [],
+  "install": { "windows_ps_url": "https://example.invalid/install.ps1", "posix_sh_cmd": "echo install" },
+  "notice": "",
+  "route_address": { "api_style": "chat_completions", "path": "/chat/completions" },
+  "models": [{ "id": "small", "on": true }, { "id": "large", "on": true }],
+  "effort": { "word": "effort", "values": ["low", "high"], "note": "Two levels." },
+  "env": { "unset": ["ECHO_API_KEY"], "keep": [], "set_names": ["NO_COLOR"] },
+  "literals": [],
+  "modes": {
+    "text": { "process": "once", "framing": "lines", "prompt_via": "stdin",
+              "takes_effort": true, "served": "proven" },
+    "conversation": { "process": "kept", "framing": "lines", "prompt_via": "stdin",
+                      "takes_effort": true, "served": "proven" }
+  },
+  "tools": { "Task": { "form": "spawn" }, "Grep": { "form": "answer", "aliases": { "pattern": ["query", "regex"] } }, "mcp__bvn__echo": { "form": "mcp" } },
+  "mcp": {
+    "offered": true,
+    "reason": "",
+    "process": "kept", "framing": "lines", "prompt_via": "stdin", "takes_effort": true,
+    "served": "proven", "spawn_tool": "Task", "pairing": "call-id", "pairing_meta": "call_id", "mid_turn_messages": true,
+    "hook_shell": "argv", "hook_fail": { "exit_code": 2, "stdout": "" }, "hook_timeout_max_s": 600
+  },
+  "process": {
+    "mode": "mcp",
+    "carries": ["subagents"],
+    "per_session": [],
+    "host": { "model": "small", "effort": "low", "background": true,
+              "subagent_fields": ["model", "effort", "system_prompt", "base_url", "key_env"] }
+  },
+  "note": "A test plugin; it names no real program.",
+  "sources": { "binary": "none" }
+}

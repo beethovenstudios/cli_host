@@ -1,0 +1,41 @@
+{
+  "contract": 1,
+  "display_name": "Echo Loopback",
+  "binary": "loopback_cli",
+  "search_dirs": { "windows": ["%USERPROFILE%\\.echo\\bin"], "posix": ["~/.echo/bin"] },
+  "login_args": ["login"],
+  "status_args": ["status"],
+  "list_models_args": [],
+  "usage_args": [],
+  "install": { "windows_ps_url": "https://example.invalid/install.ps1", "posix_sh_cmd": "echo install" },
+  "notice": "",
+  "models": [{ "id": "small", "on": true }, { "id": "large", "on": true }],
+  "effort": { "word": "effort", "values": ["low", "high"], "note": "Two levels." },
+  "env": { "unset": ["ECHO_API_KEY"], "keep": [], "set_names": ["NO_COLOR"] },
+  "literals": ["--serve", "--log-file"],
+  "modes": {
+    "text": { "process": "once", "framing": "lines", "prompt_via": "stdin",
+              "takes_effort": true, "served": "proven" },
+    "server": { "process": "kept", "framing": "loopback", "prompt_via": "none",
+                "takes_effort": true, "concurrent": true, "served": "proven", "hook_shell": "argv",
+                "loopback": { "token_arg": "--secret={token}", "token_header": "x-echo-token",
+                              "poll_ms": 100, "request_ms": 1000, "start_ms": 2000 } },
+    "conversation": { "process": "kept", "framing": "loopback", "prompt_via": "none",
+                      "takes_effort": true, "concurrent": true, "served": "proven", "hook_shell": "argv",
+                      "loopback": { "token_arg": "--secret={token}", "token_header": "x-echo-token",
+                                    "poll_ms": 100, "request_ms": 1000, "start_ms": 2000 } }
+  },
+  "tools": { "Grep": { "form": "answer" } },
+  "mcp": {
+    "offered": false,
+    "reason": "A loopback mode carries no coordinator.",
+    "prompt_via": "none"
+  },
+  "process": {
+    "mode": "server",
+    "carries": ["server", "conversation"],
+    "per_session": ["model", "effort", "system_prompt", "cwd", "mcp", "served", "max_turns"]
+  },
+  "note": "A test plugin; it names no real program.",
+  "sources": { "binary": "none" }
+}

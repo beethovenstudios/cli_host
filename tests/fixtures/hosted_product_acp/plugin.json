@@ -1,0 +1,28 @@
+{
+  "manifest": 1,
+  "id": "hosted_product_acp",
+  "name": "Hosted Product ACP",
+  "version": "0.1.0",
+  "api": 1,
+  "entry": "main.js",
+  "requires": ["cli_host"],
+  "memory_mb": 64,
+  "provides": {
+    "llm_style": { "styles": ["cli"] },
+    "route_source": {},
+    "account": {}
+  },
+  "capabilities": {
+    "process": { "programs": ["acp_cli"], "max_live": 1, "per": "plugin" },
+    "folder": {},
+    "relay": {},
+    "serve": {},
+    "clock": {},
+    "usage": {},
+    "config": {},
+    "prompts": {},
+    "console": {},
+    "installer": {},
+    "locale": { "prefix": "web_hosted_product_acp__" }
+  }
+}
