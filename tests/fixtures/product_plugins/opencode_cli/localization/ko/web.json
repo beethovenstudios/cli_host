@@ -1,0 +1,12 @@
+{
+    "web": {
+        "web_opencode_cli__program": "OpenCode 프로그램 경로",
+        "web_opencode_cli__program_help": "opencode 프로그램의 전체 경로입니다. 비워 두면 일반적인 설치 폴더에서 이름으로 찾습니다.",
+        "web_opencode_cli__routes": "OpenCode 경로 목록",
+        "web_opencode_cli__routes_help": "이 플러그인이 등록하는 경로 목록으로, 모델마다 하나씩입니다. 경로는 참여할 레지스터와 실행할 모델을 지정합니다. 목록이 비어 있으면 아무것도 등록하지 않습니다.",
+        "web_opencode_cli__models_on": "OpenCode가 응답하는 모델",
+        "web_opencode_cli__models_on_help": "경로는 체크한 모델에 대해서만 만들어집니다. 처음에는 무료 모델만 체크되어 있습니다. OpenCode를 통한 유료 모델은 몇 번의 요청만으로 요금제를 모두 소모합니다. 나중에 새로 나타난 모델은 체크되지 않은 상태로 시작합니다. 직접 만든 경로는 체크 여부와 상관없이 유지됩니다.",
+        "web_opencode_cli__allow_pay_as_you_go": "종량제 허용",
+        "web_opencode_cli__allow_pay_as_you_go_help": "플랜이 만료된 모델을 사용량 기준으로 청구하여 사용합니다. 끄면 플랜이 만료된 모델은 제공되지 않습니다. 다음 로드부터 적용됩니다."
+    }
+}

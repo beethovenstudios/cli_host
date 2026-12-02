@@ -1,0 +1,22 @@
+{
+    "web": {
+        "web_grok_cli__program": "Grok program path",
+        "web_grok_cli__program_help": "Full path of the grok program. Leave empty to find it by name in the usual install folders.",
+        "web_grok_cli__routes": "Grok routes",
+        "web_grok_cli__routes_help": "The routes this plugin registers, one per model. A route names the register it joins and the model it runs; an empty list registers none.",
+        "web_grok_cli__native_declined": "Grok routes declined",
+        "web_grok_cli__native_declined_help": "Routes you answered No, do not ask again, to the offer to call their server from Beethoven itself. A route is listed by its register name and the address it was declined at; remove one to be asked about it again.",
+        "web_grok_cli__models_on": "Models Grok answers",
+        "web_grok_cli__models_on_help": "A route is made only for a ticked model. The Grok models are ticked at first. A model that first appears later starts unticked. Your own routes are kept whatever is ticked.",
+        "web_grok_cli__allow_pay_as_you_go": "Allow pay as you go",
+        "web_grok_cli__allow_pay_as_you_go_help": "Use a model whose plan has lapsed, billed per use. Off: a model whose plan lapsed is not offered. Takes effect from the next load.",
+        "web_grok_cli__home_switches": "Grok features a run turns off",
+        "web_grok_cli__home_switches_help": "Keys of Grok's own config.toml that each run's home sets, each with Grok's variable of the same switch where it has one. Off by default: background workflows, your account's managed MCP servers and their gateway tools, turn summaries, title refreshes, session recaps, code indexing, the repository status in the prompt, prompt suggestions and /goal. Turn one on to give it back. A key the plugin writes itself is never changed here, and no subagent toggle is written: with one, Grok refuses a coordinator's session. Takes effect from the next load.",
+        "web_grok_cli__disabled_mcp_servers": "MCP servers Grok skips",
+        "web_grok_cli__disabled_mcp_servers_help": "Servers of your Grok account a run never attaches. Default: tasks, Grok's automations connector, whose tools Beethoven never uses and whose descriptions come back in every tool lookup. Remove one to attach it again. Takes effect from the next load.",
+        "web_grok_cli__bundled_skills": "Keep Grok's bundled skills",
+        "web_grok_cli__bundled_skills_help": "Off: the skills that come with Grok are hidden, so their list (about 2,700 tokens) is not sent with every call; a Beethoven session has no tool that could use them. Takes effect from the next load.",
+        "web_grok_cli__concise_tool_descriptions": "Concise tool descriptions",
+        "web_grok_cli__concise_tool_descriptions_help": "On: every model a route defines uses Grok's shorter descriptions of its own tools. Takes effect from the next load."
+    }
+}

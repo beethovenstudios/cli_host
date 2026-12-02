@@ -1,0 +1,22 @@
+{
+    "web": {
+        "web_grok_cli__program": "Grok プログラムのパス",
+        "web_grok_cli__program_help": "grok プログラムのフルパス。空のままにすると、通常のインストール先フォルダーから名前で探します。",
+        "web_grok_cli__routes": "Grok のルート",
+        "web_grok_cli__routes_help": "このプラグインが登録するルートの一覧で、モデルごとに 1 つです。ルートは参加するレジスターと実行するモデルを指定します。一覧が空なら何も登録しません。",
+        "web_grok_cli__native_declined": "Grok の辞退したルート",
+        "web_grok_cli__native_declined_help": "Beethoven 自身がサーバーを直接呼び出す提案に、いいえ・今後確認しないと答えたルートです。ルートは登録名と辞退したアドレスで表示されます。削除すると再び確認されます。",
+        "web_grok_cli__models_on": "Grok が応答するモデル",
+        "web_grok_cli__models_on_help": "ルートはチェックしたモデルに対してのみ作られます。最初は Grok のモデルがチェックされています。後から現れたモデルはチェックなしで始まります。ご自身のルートは、チェックの有無にかかわらず維持されます。",
+        "web_grok_cli__allow_pay_as_you_go": "従量課金を許可",
+        "web_grok_cli__allow_pay_as_you_go_help": "プランが失効したモデルを従量課金で使います。オフの場合、プランが失効したモデルは提供されません。次回の読み込みから反映されます。",
+        "web_grok_cli__home_switches": "実行時に無効にする Grok の機能",
+        "web_grok_cli__home_switches_help": "各実行のホームが設定する Grok 自身の config.toml のキー。同じスイッチに Grok の変数がある場合はそれも併記します。既定でオフ:バックグラウンドのワークフロー、アカウントの管理対象 MCP サーバーとそのゲートウェイツール、ターンの要約、タイトルの更新、セッションの振り返り、コードの索引付け、プロンプト内のリポジトリ状態、プロンプトの提案、/goal。オンにすると元に戻ります。プラグイン自身が書き込むキーはここでは変更されず、サブエージェントのスイッチも書き込まれません(あると Grok はコーディネーターのセッションを拒否します)。次回の読み込みから有効になります。",
+        "web_grok_cli__disabled_mcp_servers": "MCP servers Grok skips",
+        "web_grok_cli__disabled_mcp_servers_help": "実行が接続しない Grok アカウントのサーバー。既定:tasks(Grok のオートメーションコネクタ。Beethoven はそのツールを使わず、説明はツール照会のたびに返されます)。再び接続するには削除します。次回の読み込みから有効になります。",
+        "web_grok_cli__bundled_skills": "Grok 付属のスキルを残す",
+        "web_grok_cli__bundled_skills_help": "オフ:Grok に付属するスキルを隠すため、その一覧(約 2,700 トークン)は呼び出しのたびには送られません。Beethoven のセッションにはそれらを使えるツールがありません。次回の読み込みから有効になります。",
+        "web_grok_cli__concise_tool_descriptions": "Concise tool descriptions",
+        "web_grok_cli__concise_tool_descriptions_help": "オン:ルートが定義する各モデルは、Grok が自身のツールについて用意した短い説明を使います。次回の読み込みから有効になります。"
+    }
+}

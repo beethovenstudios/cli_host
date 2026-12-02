@@ -1,0 +1,12 @@
+{
+    "web": {
+        "web_antigravity_cli__program": "Antigravity 程序路径",
+        "web_antigravity_cli__program_help": "agy 程序的完整路径。留空则在常见安装文件夹中按名称查找。",
+        "web_antigravity_cli__routes": "Antigravity 路由",
+        "web_antigravity_cli__routes_help": "此插件注册的路由，每个条目一条。使用 Antigravity 不需要条目：安装并登录后，其已勾选的模型会自动成为路由；只有想为某条路由选定模型和强度时才添加条目。条目写明所加入的注册表和模型，可以是共享名称（gemini-3.8-flash）或完整 ID（gemini-3.8-flash-high）。强度写在模型 ID 中；插件不认识的值会给出警告，最终由 CLI 决定。程序若已设置，是 agy 程序的绝对路径，会先于插件自身的查找被尝试。委派表示该模型可以与 Beethoven 的委派者一起主导。",
+        "web_antigravity_cli__models_on": "Antigravity 响应的模型",
+        "web_antigravity_cli__models_on_help": "只为已勾选的模型创建路由。起初勾选的是 Gemini 模型；Claude 和 GPT 模型起初未勾选。之后才出现的模型起初未勾选。无论勾选什么，您自己的路由都会保留。",
+        "web_antigravity_cli__allow_pay_as_you_go": "允许按量付费",
+        "web_antigravity_cli__allow_pay_as_you_go_help": "使用套餐已失效的模型，按用量计费。关闭时，套餐已失效的模型不会提供。下次加载起生效。"
+    }
+}

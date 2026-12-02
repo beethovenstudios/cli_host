@@ -1,0 +1,12 @@
+{
+    "web": {
+        "web_claude_code_cli__program": "Claude Code 程序路径",
+        "web_claude_code_cli__program_help": "claude 程序的完整路径。留空则在常见的安装文件夹中按名称查找。",
+        "web_claude_code_cli__routes": "Claude Code 路由",
+        "web_claude_code_cli__routes_help": "此插件注册的路由，每条一项。使用 Claude Code 不需要添加项：安装并登录后，它的模型会自动成为路由；只有想为某条路由指定模型和强度时才添加一项。每项指明它加入的注册表和模型，模型可以是别名（opus、sonnet、haiku）或完整名称（claude-opus-5-5）。强度会按插件的级别检查，超出范围的值会给出警告，最终以 CLI 为准。若设置了程序，它是 claude 程序的绝对路径，会先于插件自身的查找被尝试。delegate 表示该模型可以与 Beethoven 的委派者一起担任主导。",
+        "web_claude_code_cli__models_on": "Claude Code 响应的模型",
+        "web_claude_code_cli__models_on_help": "只为已勾选的模型创建路由。起初勾选 Claude Code 的模型。之后新出现的模型起初不勾选。无论是否勾选，你自己的路由都会保留。",
+        "web_claude_code_cli__allow_pay_as_you_go": "允许按量付费",
+        "web_claude_code_cli__allow_pay_as_you_go_help": "使用套餐已失效的模型，按用量计费。关闭时，套餐已失效的模型不会提供。下次加载起生效。"
+    }
+}

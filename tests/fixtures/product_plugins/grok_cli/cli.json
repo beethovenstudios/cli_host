@@ -1,0 +1,377 @@
+{
+  "contract": 1,
+  "display_name": "Grok",
+  "mcp_server": "bvn",
+  "served_tool": { "wrapper": { "tool": "use_tool", "name": "{server}__{tool}", "name_arg": "tool_name", "input_arg": "tool_input" } },
+  "binary": "grok",
+  "version_args": ["--version"],
+  "recorded_version": "1.0.89",
+  "update_args": ["update"],
+  "update_check_args": ["update", "--check", "--json"],
+  "update_auto": true,
+  "search_dirs": {
+    "windows": [
+      "%USERPROFILE%\\.grok\\bin"
+    ],
+    "posix": [
+      "~/.grok/bin"
+    ]
+  },
+  "login_args": [
+    "login"
+  ],
+  "status_args": [],
+  "list_models_args": [],
+  "usage_args": [],
+  "plans": [{ "id": "supergrok", "name": "SuperGrok" }],
+  "lapse_words": ["Not signed in", "Authentication required"],
+  "models": [
+    { "id": "grok-4.6", "on": true, "plans": ["supergrok"] },
+    { "id": "grok-4.5", "on": true, "plans": ["supergrok"] }
+  ],
+  "route_address": {
+    "api_style": "chat_completions",
+    "path": ""
+  },
+  "effort": {
+    "word": "reasoning effort",
+    "values": [
+      "minimal",
+      "low",
+      "medium",
+      "high",
+      "xhigh"
+    ],
+    "note": "Which levels a model takes depends on the model; the CLI lists them for each model it offers."
+  },
+  "env": {
+    "unset": [
+      "XAI_API_KEY",
+      "GROK_FOLDER_TRUST",
+      "GROK_AUTH",
+      "GROK_AUTH_PATH",
+      "GROK_MODELS_BASE_URL",
+      "GROK_MODELS_LIST_URL",
+      "GROK_XAI_API_BASE_URL",
+      "GROK_DEFAULT_MODEL"
+    ],
+    "keep": [],
+    "set_names": [
+      "GROK_HOME",
+      "GROK_DISABLE_AUTOUPDATER",
+      "DISABLE_TELEMETRY",
+      "GROK_TELEMETRY_ENABLED",
+      "GROK_MEMORY",
+      "GROK_CLAUDE_SKILLS_ENABLED",
+      "GROK_CLAUDE_RULES_ENABLED",
+      "GROK_CLAUDE_AGENTS_ENABLED",
+      "GROK_CLAUDE_MCPS_ENABLED",
+      "GROK_CLAUDE_HOOKS_ENABLED",
+      "GROK_CLAUDE_SESSIONS_ENABLED",
+      "GROK_CURSOR_SKILLS_ENABLED",
+      "GROK_CURSOR_RULES_ENABLED",
+      "GROK_CURSOR_AGENTS_ENABLED",
+      "GROK_CURSOR_MCPS_ENABLED",
+      "GROK_CURSOR_HOOKS_ENABLED",
+      "GROK_CODEX_SKILLS_ENABLED",
+      "GROK_CODEX_RULES_ENABLED",
+      "GROK_CODEX_AGENTS_ENABLED",
+      "GROK_CODEX_MCPS_ENABLED",
+      "GROK_CODEX_HOOKS_ENABLED",
+      "GROK_CODEX_SESSIONS_ENABLED",
+      "GROK_WORKFLOWS",
+      "GROK_MANAGED_MCPS_ENABLED",
+      "GROK_MANAGED_MCP_GATEWAY_TOOLS_ENABLED",
+      "GROK_TURN_SUMMARY",
+      "GROK_TITLE_REFRESH",
+      "GROK_SESSION_RECAP",
+      "GROK_REPO_STATUS_IN_SYSTEM_PROMPT",
+      "GROK_PROMPT_SUGGESTIONS"
+    ]
+  },
+  "home_switch_env": {
+    "workflows.enabled": "GROK_WORKFLOWS",
+    "managed_mcps.enabled": "GROK_MANAGED_MCPS_ENABLED",
+    "managed_mcps.gateway_tools_enabled": "GROK_MANAGED_MCP_GATEWAY_TOOLS_ENABLED",
+    "features.turn_summary": "GROK_TURN_SUMMARY",
+    "features.title_refresh": "GROK_TITLE_REFRESH",
+    "features.session_recap": "GROK_SESSION_RECAP",
+    "features.repo_status_in_system_prompt": "GROK_REPO_STATUS_IN_SYSTEM_PROMPT",
+    "ui.prompt_suggestions": "GROK_PROMPT_SUGGESTIONS"
+  },
+  "home_switches_refused": ["subagents.toggle"],
+  "literals": [
+    "--output-format",
+    "streaming-json",
+    "--prompt-file",
+    "-m",
+    "--reasoning-effort",
+    "--max-turns",
+    "agent",
+    "--no-leader",
+    "stdio",
+    "0",
+    "1"
+  ],
+  "modes": {
+    "text": {
+      "process": "once",
+      "framing": "lines",
+      "prompt_via": "file",
+      "takes_effort": true,
+      "served": "unproven",
+      "after_tool": false,
+      "context": "message",
+      "hook_shell": "cmd"
+    },
+    "server": {
+      "process": "kept",
+      "framing": "jsonrpc",
+      "prompt_via": "none",
+      "takes_effort": true,
+      "served": "proven",
+      "jsonrpc_version": true,
+      "concurrent": true,
+      "after_tool": false,
+      "context": "message",
+      "hook_shell": "cmd"
+    }
+  },
+  "prompt_chars": 12000,
+  "settings_folders": [
+    ".grok",
+    ".claude",
+    ".cursor"
+  ],
+  "tools": {
+    "read_file": {
+      "form": "read",
+      "tool": "read_file",
+      "note": "the CLI counts lines from 1 and reads from line 1 when the offset is 0; a negative offset counts from the end, which the served read cannot carry",
+      "args": { "path": "target_file" },
+      "window": { "form": "first_and_count", "counted_from": 1, "first": "offset", "count": "limit", "refuse_negative_first": "serve.denied" },
+      "rewrite": "target_file"
+    },
+    "write": {
+      "form": "write",
+      "tool": "create_file",
+      "note": "recorded hook input: content and file_path; its result arrives as an edit",
+      "args": { "path": "file_path", "text": "content" },
+      "rewrite": "file_path"
+    },
+    "search_replace": {
+      "form": "edit",
+      "tool": "replace_text",
+      "note": "recorded hook input: file_path, old_string, new_string",
+      "args": { "path": "file_path", "old": "old_string", "new": "new_string" },
+      "flags": { "all": "replace_all" },
+      "rewrite": "file_path"
+    },
+    "run_terminal_command": {
+      "form": "command",
+      "tool": "run",
+      "shell": "powershell",
+      "note": "the CLI's sessions record its shell on Windows as powershell; the timeout is in milliseconds, at most 300000, and 0 sends the command to the background",
+      "args": { "line": "command" },
+      "set": { "cwd": "" },
+      "rewrite": "command"
+    },
+    "grep": {
+      "form": "stage_tree",
+      "tool": "search",
+      "note": "recorded hook input: pattern; path, glob, -i, type and multiline are read from the CLI's source; the pattern is a regular expression, a file type is a glob when none is given, and the served search cannot carry multiline",
+      "args": { "text": "pattern", "path": "path" },
+      "first": { "glob": [{ "member": "glob" }, { "member": "type", "prefix": "*." }] },
+      "set": { "regex": true },
+      "flags_if_true": { "ignore_case": "-i" },
+      "refuse": { "when_eq": "multiline", "value": true, "tell": "serve.no_multiline" },
+      "rewrite": "path"
+    },
+    "list_dir": {
+      "form": "stage_tree",
+      "tool": "list_files",
+      "note": "recorded hook input: target_directory",
+      "args": { "path": "target_directory" },
+      "set": { "pattern": "" },
+      "rewrite": "target_directory"
+    },
+    "web_search": {
+      "form": "answer",
+      "tool": "web",
+      "note": "recorded hook input: query; with a model of the user's own it runs on the model the config names for web search",
+      "args": { "query": "query" }
+    },
+    "web_fetch": {
+      "form": "answer",
+      "tool": "web",
+      "note": "off in the CLI unless it is switched on; the input name (url) is read from the CLI's source",
+      "args": { "url": "url" }
+    },
+    "spawn_subagent": {
+      "form": "spawn",
+      "spawn": { "agent": "subagent_type" }
+    },
+    "use_tool": {
+      "form": "mcp",
+      "note": "the hook names the call by the MCP tool (server__tool) and carries the wrapper {tool_name, tool_input} as its input; only Beethoven's own server is admitted"
+    },
+    "search_tool": {
+      "form": "inert",
+      "note": "looks up tools of the attached MCP servers; reads no project file"
+    },
+    "todo_write": {
+      "form": "inert",
+      "note": "the CLI's own task list; reads no project file"
+    },
+    "get_command_or_subagent_output": {
+      "form": "inert",
+      "note": "collects the result of a subagent the coordinator started"
+    },
+    "wait_commands_or_subagents": {
+      "form": "inert",
+      "note": "waits for tasks the coordinator started; touches no project file"
+    },
+    "kill_command_or_subagent": {
+      "form": "inert",
+      "note": "ends a task of the session; touches no project file"
+    },
+    "enter_plan_mode": {
+      "form": "deny",
+      "note": "asks the user to approve a plan",
+      "tell": "serve.no_interactive"
+    },
+    "exit_plan_mode": {
+      "form": "deny",
+      "note": "asks the user to approve a plan",
+      "tell": "serve.no_interactive"
+    },
+    "ask_user_question": {
+      "form": "deny",
+      "note": "asks the user; ask in the reply",
+      "tell": "serve.denied"
+    },
+    "scheduler_create": {
+      "form": "deny",
+      "tell": "serve.no_background"
+    },
+    "scheduler_delete": {
+      "form": "deny",
+      "tell": "serve.no_background"
+    },
+    "scheduler_list": {
+      "form": "deny",
+      "tell": "serve.no_background"
+    },
+    "monitor": {
+      "form": "deny",
+      "note": "follows a background task",
+      "tell": "serve.no_background"
+    },
+    "workflow": {
+      "form": "deny",
+      "tell": "serve.denied"
+    },
+    "send_feedback": {
+      "form": "deny",
+      "tell": "serve.denied"
+    },
+    "image_gen": {
+      "form": "deny",
+      "tell": "serve.denied"
+    },
+    "image_edit": {
+      "form": "deny",
+      "tell": "serve.denied"
+    },
+    "image_to_video": {
+      "form": "deny",
+      "tell": "serve.denied"
+    },
+    "reference_to_video": {
+      "form": "deny",
+      "tell": "serve.denied"
+    }
+  },
+  "mcp": {
+    "offered": true,
+    "process": "kept",
+    "framing": "jsonrpc",
+    "prompt_via": "none",
+    "served": "proven",
+    "jsonrpc_version": true,
+    "concurrent": true,
+    "hook_shell": "cmd",
+    "pairing": "nonce-in-args",
+    "mid_turn_messages": false,
+    "hook_fail": {
+      "exit_code": 2,
+      "stdout": "{\"decision\":\"deny\",\"reason\":\"Beethoven could not decide this call, so it does not run.\"}"
+    },
+    "hook_timeout_max_s": 600,
+    "hook_start_margin_s": 5
+  },
+  "process": {
+    "mode": "server",
+    "carries": ["server", "mcp"],
+    "sends_route_models": true,
+    "per_session": ["model", "effort", "system_prompt", "cwd", "mcp", "served", "max_turns"],
+    "init_per_session": true
+  },
+  "acp": {
+    "tags": { "new": "new:", "switch": "set:", "prompt": "prompt:" },
+    "authenticate": { "method": "xai.api_key", "meta": { "headless": true } },
+    "permission": { "match": "option_id", "allow": "allow-once", "reject": "reject-once", "when_unlisted": "empty", "needs_request_id": true },
+    "session": { "lifetime": "per_turn", "answers_unknown_calls": false },
+    "session_extras": { "meta": { "system_prompt": "systemPromptOverride", "agent_profile": "agentProfile" } },
+    "models": { "list": "models", "check_offered": false, "switch_against": "process" },
+    "switch_on_send": false,
+    "effort_switch": { "config_id": "reasoning_effort", "offers_when_unlisted": true },
+    "tool_seen": { "pairing": "tool_call_id", "name_sources": [["_meta", "x.ai/tool", "name"], ["title"]], "spawn": "spawn_subagent" },
+    "events": { "caller_on_delta": false, "reply_when_empty": true, "finish_reasons": false },
+    "usage": { "source": "result_meta" },
+    "unrun_failure": "Failed to parse arguments for tool",
+    "words": {
+      "session_refused": "the CLI refused the session",
+      "switch_refused": "the CLI refused the session's model or effort",
+      "reported": "the CLI reported an error"
+    }
+  },
+  "note": "Beethoven runs one copy of this CLI with a home folder of its own, so your own Grok configuration, hooks and sessions are not used. Your login is: the run's auth.json is a hard link to the one in your Grok home, so a run signs in as you, and a refresh of the login reaches your own file. Log in with Login (grok login) if you have not. A run whose session folder is on another drive than your home gets no link and asks for its own login; a model that carries its own endpoint and key needs none.",
+  "sources": {
+    "version_args": "the version command prints the version on its own line: the recorded line is tests/fixtures/cli_plugins/grok_cli/version.txt",
+    "recorded_version": "the version of the program after the update recorded on 2026-11-19 (it was 1.0.25 before): the protocol facts below were recorded on older versions, so a live run on each route is the check that they still hold",
+    "update_args": "`grok update` run by hand on 2026-11-19: it took the program from 1.0.25 to 1.0.89. Recorded by hand on 2026-11-19 from PowerShell on the Windows PATH, stdin closed: the command was run once on a program that was already current and ended with code 0, asked nothing, asked for no raised rights and left the program unchanged (tests/fixtures/cli_plugins/grok_cli/update_current.txt). Its check is `grok update --check --json`, recorded behind (1.0.25) and current (1.0.89).",
+    "update_auto": "true because the recording of the update command on a current program ended with code 0, asked nothing, asked for no raised rights and changed nothing (update_current.txt)",
+    "update_check_args": "`grok update --check --json` run on 2026-11-19 before the update (updateAvailable true, 1.0.25 against 1.0.89) and after it (updateAvailable false): update_check_behind.json and update_check_current.json",
+    "lapse_words": "recorded on 1.0.25 with no login on grok-4.6 (no_login_text.ndjson, no_login_server.ndjson): the one-shot mode ends with an error that opens Not signed in, and the server answers authenticate and session/new with Authentication required. A call on the CLI's own login that ends with either finds no plan held, so its model's plans lapse until Check again; a route with an address of its own is never checked for them. The words for a login that holds no SuperGrok plan were not recorded",
+    "plans": "Grok models are covered by a SuperGrok subscription; the run's home links the user's own login (~/.grok/auth.json, from the README in the CLI's home), and no answer of a logged-in run is recorded, so no plan is seen held yet",
+    "binary": "grok --version -> grok 1.0.25 (f7e67d6988e2) [stable]",
+    "search_dirs": "where the installer put the binary on the recording machine",
+    "login_args": "grok login, from the CLI's help; not run in a recording. It runs in a console in the user's own environment, so the login lands in ~/.grok/auth.json (in the folder GROK_HOME names, when the user set it, as the README says), which a run's home links (plugin.json's folder grant names it)",
+    "models": "grok models lists grok-4.6 and grok-4.5 with no login; both start on, so each brings a route from the CLI's login. Neither can answer in a recorded run (every run has a home of its own and XAI_API_KEY is unset), so each call fails until a login or an endpoint file of the user's gives it a key. models.ini holds no Grok shared name, so each route is registered as grok_cli/<id>",
+    "route_address": "chat_completions with an empty path: the home's [model.<id>] section writes api_backend chat_completions and the route's own base_url; the CLI's own path for a chat completions request was not recorded",
+    "env.unset.login_and_server": "GROK_AUTH and GROK_AUTH_PATH are in the CLI's environment registry beside its login (source), and GROK_MODELS_BASE_URL, GROK_MODELS_LIST_URL, GROK_XAI_API_BASE_URL and GROK_DEFAULT_MODEL name a server, a model list and a model (documents); a user who set them would bring their own login, server or model into the session's home",
+    "effort": "grok agent --reasoning-effort, alias --effort; the levels are those the CLI's session/new answer lists for a model (xhigh, high, medium, low) and its guide names minimal",
+    "env": "the recorded runs set GROK_HOME to a folder of their own, the update, telemetry and memory switches, and every outside-tool reader of the CLI off (Claude, Cursor and Codex skills, rules, agents, MCP servers, hooks and sessions); XAI_API_KEY is unset because the CLI copies a key in the environment into its home; GROK_FOLDER_TRUST is unset because 0 removes the folder-trust gate that keeps a repository's instruction files out; the key of a route is read by the CLI from the variable env_key names, which the host sets in the child's environment, so the plugin sets no key",
+    "modes.text": "grok --output-format streaming-json --prompt-file <dir>/prompt.md -m <id> --reasoning-effort <e> with GROK_HOME at a folder of the session; the CLI reads no prompt from stdin; the system prompt has no file option on this mode, so it leads the prompt file under its own heading; the hook is a [[hooks.PreToolUse]] entry of <home>/config.toml, which the CLI always trusts, and its command is the path of a command file of its own because a command with a space runs through the PowerShell the CLI finds",
+    "modes.text.served": "Unproven, and it cannot be proven: the one-shot refuses a call the hook rewrote (a command or a write) unless the run is given --always-approve, which the plugin may not pass (recorded: fu2_oneshot_cmd, fu2_oneshot_cmd_allow and fu2_oneshot_write ended 'User cancelled the execution', even with an explicit allow). Reads, listings and searches need no grant. The mode stays as a one-shot whose own tools are not served; it is never used while it is unproven. text_hooks_partial.ndjson holds the hook inputs of the runs on this mode.",
+    "modes.server": "grok agent -m <id> --reasoning-effort <e> --no-leader stdio with GROK_HOME at a folder of the session; initialize declares no file system and no terminal, authenticate uses xai.api_key, session/new carries the system prompt as systemPromptOverride, and the hook is the same config entry as the text mode's. A route with an endpoint of its own gets a [model.<id>] section in the home's config with its base_url, env_key (the name of the variable the host sets in the CLI's environment) and api_backend chat_completions, so the key is never in a file. A session folder path that holds a space is called as '& <path>; exit $LASTEXITCODE' because the CLI runs such a command through PowerShell, which splits it, a hook that cannot start lets the call run, and PowerShell's -Command alone ends with 0 or 1, so the command file's own exit code (2 when the relay fails) is passed on. The same command runs at a subagent's start ([[hooks.SubagentStart]]), whose input names the subagent's session and the session that started it, so the subagent's calls are served under the call that started it.",
+    "hook_timeout_margin": "lib/hook_values.js adds the fact hook_start_margin_s (5 seconds) to the key's hook time for the hook's own timeout: the CLI's clock starts when it starts the shell that runs the command file and the relay's own clock ends a second before the host's, and a PowerShell start on a busy machine can take seconds (an allowance, not a measurement)",
+    "mcp.hook_fail.stdout": "a deny the CLI reads (recorded: a hook that prints {decision: deny, reason} denies the call), printed beside the exit code 2, so a hook whose exit code is lost before the CLI reads it still blocks the call",
+    "modes.server.served": "Proven by the recorded runs server.ndjson and server_tools.ndjson (the handshake, a session for the call, the reply chunks, a tool step seen once and ended once under the id its hook gave it, the turn's usage), server_hooks.ndjson (the hook's input for read, command, write, search_replace, grep, list_dir, web_search, a subagent's start and read, the tool lookup and an MCP call) and server_permission_rewritten.ndjson (the CLI asks for permission to run the call the hook rewrote, naming the rewritten input, and runs it once allow-once is chosen: fu2_acp_cmd, fu2_acp_write). Also recorded: two sessions at once on one process (c2_two_in_flight) and a session/new with an MCP server (c5_mcp_glm_try1).",
+    "prompt_chars": "recorded 2026-11-08 on 1.0.25 (compose live #10 try 12): a writer request of 12,491 characters arrived whole, and every one of about 19,650 after the second was cut in the middle (the CLI's marker \"[middle truncated -- full text in the offloaded file]\" and its note that the full request could not be saved to a file), where the newest instruction (the green's) opened, so it never reached the model; one request of 22,894 arrived whole, so the cut is not size alone, and the limit is set under the smallest request that was cut",
+    "settings_folders": "the CLI reads rules, agents and hooks from .grok of the project folder, and from .claude and .cursor for compatibility; folder trust gates the project's instruction files, and the plugin never grants it",
+    "tools": "the 26 tools of the available_commands event (c1_oneshot_streaming); web_fetch is off by default and is kept in the table; the input names of write, search_replace, grep, list_dir and web_search were recorded in the hook (fu1_hook_calls); grep's path, glob, -i, type and multiline are from the CLI's public source (crate version 1.0.45)",
+    "mcp": "recorded on 1.0.25 over ACP with the relay's server in session/new's mcpServers: the config hook caught every native and MCP call of the coordinator and of its subagent, which sees the same server; the ticket added inside the use_tool wrapper's tool_input reached the server's arguments, and no call id does, so the pairing is by the ticket; a child's permission request reaches the client under the coordinator's session and is answered by its tool call id; served tool names must hold no /; a hook that fails with anything but an exit of 2 or a deny lets the call run, so the coordinator's own tools are switched off: an agent profile whose tools are search_tool and use_tool leaves the coordinator the search and call tools and no other built-in tool (recorded with Agent(<writer>) beside them, which also left the subagent tools; a coordinator starts no subagent of the CLI's own now), and a definition written into the home as agents/<name>.md with tools: search_tool, use_tool leaves its subagent those two and the server's tools; the profile was first given by the flag --agent-profile, and since one process carries the coordinator beside plain sessions it rides the coordinator's own session/new as _meta.agentProfile, which the recorded coordinator beside a plain session (process_coordinator_beside_plain.json) showed giving the coordinator only the profile's tools and the plain session the CLI's own; with the hook crashed or hung (c11_grok_w_crash.ndjson, c11_grok_w_hang.ndjson, c11_grok_w_agentcrash.ndjson, c11_grok_w_agenthang.ndjson) no built-in tool ran and the spawn and the writer's server calls stopped at the permission request, which the host answers from the call's decision (none means a rejection); a rejected permission ends the whole turn and a hook deny does not, so a refusal goes through the hook and the rejection is the backstop for a dead hook; the CLI looks for an agent definition in the project's .grok/agents/ first, which settings_folders keeps out of the stage",
+    "mcp.served": "Proven by the recorded runs mcp.ndjson (a coordinator that looks a tool up and calls the server's echo through the one call tool, the call's permission request, and the turn's single reply) and mcp_hooks.ndjson (the hook inputs of those calls). Taken from c11_grok_allow.ndjson and its hook log.",
+    "mcp.hook_timeout_max_s": "a placeholder, not a recording: 600 is the longest Codex documents for a hook and the most [served_tools] hook_timeout_s allows; no run has shown this CLI taking a longer hook timeout, and one recording with a login would raise it. A call held for the coordinator longer than this fails at the relay",
+    "mcp.hook_start_margin_s": "the CLI's clock for a hook starts when it starts the shell that runs the command file (PowerShell for a path with a space) and the relay's own clock ends a second before the host's; 5 seconds is an allowance for a start on a busy machine, not a measurement. It is taken out of the longest hook timeout before the ceiling is clamped, so the timeout written is never over the longest",
+    "mcp.hook_fail": "recorded: a hook that exits with 2 denies the call, whatever the cause; a hook that fails by any other means lets the call run",
+    "fixtures.hand_edited": "text.ndjson, text_files.ndjson and text_error.ndjson are the output of grok --output-format streaming-json on the model minicpm5-custom:latest (1.1B, local Ollama, runs c1_oneshot_streaming, c9g_config_hook_try2 and ollama_oneshot): the session and request ids, the tool-use ids and the session path are replaced by fixed tokens, and each member naming a tool's type was left out of the tool_call lines; text_error.ndjson is otherwise as recorded. text_hooks_partial.ndjson holds the input of the hook for six calls of those runs and of runs of the same model (the MCP call and the tool lookup are from the run on glm-5.3-flash:cloud), with the session and transcript paths, the workspace root and the ids replaced by fixed tokens, in the order read, command, spawn, a subagent's read, tool lookup, MCP call. server.ndjson, server_tools.ndjson and server_permission.ndjson were written by hand from the ACP runs c2_one_turn, c9g_acp_config_hook_try2 and c5_mcp_glm_try1: only messages the CLI wrote are kept, each response carries the tag Beethoven's framing adds, the model catalog, the efforts and the notices the plugin does not read were cut, each member naming a tool's type was left out, the message chunks of the tool run were joined into four, the session path is <session>, and the ids are fixed tokens. inspect_untrusted.json and inspect_trust_off.json are the members of grok inspect --json that name the project root, its trust and its instruction files, with the folder paths replaced by fixed tokens. server_hooks.ndjson is text_hooks_partial.ndjson followed by the hook's input for write, search_replace, grep, list_dir and web_search (runs fu1_*, on glm-5.3-flash:cloud), scrubbed alike, with their timestamps rounded to the run's minute. server_permission_rewritten.ndjson is the session answer and the two permission requests of fu2_acp_cmd and fu2_acp_write, with the session folder as <session>, the ids as fixed tokens, each member naming a type left out, and the two requests numbered 0 and 1. mcp.ndjson and mcp_hooks.ndjson were written by hand from c11_grok_allow.ndjson and its hook log: the handshake is server.ndjson's, the session, tool-use and prompt ids are fixed tokens, the folder paths are <session> and <workspace>, tickets are TKT-0001, each member naming a tool's type was left out, and the coordinator's calls were cut to the lookup and the server call.",
+    "process": "one process carries every agent, from the recorded runs of several agents in one grok agent --no-leader stdio process (1.0.25): process_session_model_effort.json (two sessions, the second set to its own model and reasoning effort with session/set_config_option before its first prompt, each request on its session's model, turns of the two overlapping, so the start's -m and --reasoning-effort are only the process's defaults), process_coordinator_beside_plain.json (a coordinator's session with its agent profile and Beethoven's server in its own session/new beside a plain session with neither, at once; the hook names each call by its session and refused the plain session's start of the writer, whose definition is in the process's home), and process_stop_one.json (session/cancel of one session ends its turn while the other runs on to its end; the CLI lets the stopped turn's model request run to its end, so its tokens are spent). Not run, and so not claimed: a switch of a session's model after it has had turns.",
+    "home_switch_env": "the variable of each config key, from Grok's configuration reference (26-config-reference.md: workflows.enabled with GROK_WORKFLOWS in 05-configuration.md, managed_mcps.enabled and gateway_tools_enabled, features.turn_summary, title_refresh, session_recap and repo_status_in_system_prompt, ui.prompt_suggestions); features.codebase_indexing and goal.enabled name none there. A key the home sets is also set by its variable, which would otherwise win from the user's environment for some keys (title_refresh: 'Pin this in requirements to beat GROK_TITLE_REFRESH'). The keys themselves are the plugin's setting home_switches; the skills folder the setting bundled_skills hides is where Grok caches its bundled skills (08-skills.md: '~/.grok/bundled/skills/', and the reminder of a recorded session lists every bundled skill under <GROK_HOME>/bundled/skills, joined there with backslashes)",
+    "home_switches_refused": "found by live test on 1.0.25 (compose live #11, 2026-11-09): Grok refuses a session whose profile names a subagent type (Agent(<writer>), a coordinator's) with \"Internal error\" when config.toml holds a [subagents.toggle] table, whatever its values (all true was tried); the planner's and the plain sessions, whose profiles name no subagent type, start. With the table gone and every other key of home_switches kept, the coordinator starts and the run passes. So no switch under subagents.toggle is ever written, not even one a user adds",
+    "notice": "the plugin folder scan: the debug log of the plugin-folder run (c9g_plugin_dir_debug.log) shows the CLI's discovery reading the Claude plugin folder with the Claude readers off; the model list request: the session log of the runs (unified.jsonl) shows 'model catalog: fetching' and 'model catalog refresh failed' at start-up with only a local model configured"
+  },
+  "notice": "This CLI looks through your Claude Code plugin folder, ~/.claude/plugins/, every time it starts, even with its Claude readers switched off, and no setting stops that. It also asks x.ai for its model list at start-up, even when only a model of your own is in use."
+}

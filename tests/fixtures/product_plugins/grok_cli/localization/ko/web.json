@@ -1,0 +1,22 @@
+{
+    "web": {
+        "web_grok_cli__program": "Grok 프로그램 경로",
+        "web_grok_cli__program_help": "grok 프로그램의 전체 경로입니다. 비워 두면 일반적인 설치 폴더에서 이름으로 찾습니다.",
+        "web_grok_cli__routes": "Grok 경로 목록",
+        "web_grok_cli__routes_help": "이 플러그인이 등록하는 경로 목록으로, 모델마다 하나씩입니다. 경로는 참여할 레지스터와 실행할 모델을 지정합니다. 목록이 비어 있으면 아무것도 등록하지 않습니다.",
+        "web_grok_cli__native_declined": "Grok에서 거절한 경로",
+        "web_grok_cli__native_declined_help": "서버를 Beethoven이 직접 호출하자는 제안에 아니요, 다시 묻지 않음으로 답한 경로입니다. 경로는 등록 이름과 거절한 주소로 표시되며, 항목을 지우면 다시 묻습니다.",
+        "web_grok_cli__models_on": "Grok이 응답하는 모델",
+        "web_grok_cli__models_on_help": "경로는 체크한 모델에 대해서만 만들어집니다. 처음에는 Grok 모델이 체크되어 있습니다. 나중에 새로 나타난 모델은 체크되지 않은 상태로 시작합니다. 직접 만든 경로는 체크 여부와 상관없이 유지됩니다.",
+        "web_grok_cli__allow_pay_as_you_go": "종량제 허용",
+        "web_grok_cli__allow_pay_as_you_go_help": "플랜이 만료된 모델을 사용량 기준으로 청구하여 사용합니다. 끄면 플랜이 만료된 모델은 제공되지 않습니다. 다음 로드부터 적용됩니다.",
+        "web_grok_cli__home_switches": "실행이 끄는 Grok 기능",
+        "web_grok_cli__home_switches_help": "각 실행의 홈이 설정하는 Grok 자체 config.toml의 키이며, 같은 스위치에 Grok 변수가 있으면 함께 표시합니다. 기본적으로 꺼짐: 백그라운드 워크플로, 계정의 관리형 MCP 서버와 게이트웨이 도구, 턴 요약, 제목 갱신, 세션 요약, 코드 색인, 프롬프트 속 저장소 상태, 프롬프트 제안, /goal. 하나를 켜면 되돌려 줍니다. 플러그인이 직접 쓰는 키는 여기서 바뀌지 않으며, 서브에이전트 스위치도 쓰지 않습니다(있으면 Grok이 코디네이터의 세션을 거부합니다). 다음 로드부터 적용됩니다.",
+        "web_grok_cli__disabled_mcp_servers": "MCP servers Grok skips",
+        "web_grok_cli__disabled_mcp_servers_help": "실행이 연결하지 않는 Grok 계정의 서버입니다. 기본: tasks(Grok의 자동화 커넥터로, Beethoven은 그 도구를 쓰지 않으며 설명이 도구를 조회할 때마다 돌아옵니다). 다시 연결하려면 제거하세요. 다음 로드부터 적용됩니다.",
+        "web_grok_cli__bundled_skills": "Grok 기본 제공 스킬 유지",
+        "web_grok_cli__bundled_skills_help": "꺼짐: Grok에 포함된 스킬이 숨겨져 그 목록(약 2,700 토큰)이 호출마다 전송되지 않습니다. Beethoven 세션에는 이를 쓸 도구가 없습니다. 다음 로드부터 적용됩니다.",
+        "web_grok_cli__concise_tool_descriptions": "Concise tool descriptions",
+        "web_grok_cli__concise_tool_descriptions_help": "켜짐: 경로가 정의하는 모든 모델이 Grok이 자체 도구에 대해 제공하는 더 짧은 설명을 사용합니다. 다음 로드부터 적용됩니다."
+    }
+}

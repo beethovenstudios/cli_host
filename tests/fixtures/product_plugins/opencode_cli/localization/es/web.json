@@ -1,0 +1,12 @@
+{
+    "web": {
+        "web_opencode_cli__program": "Ruta del programa OpenCode",
+        "web_opencode_cli__program_help": "Ruta completa del programa opencode. Déjala vacía para buscarlo por su nombre en las carpetas de instalación habituales.",
+        "web_opencode_cli__routes": "Rutas de OpenCode",
+        "web_opencode_cli__routes_help": "Las rutas que registra este complemento, una por modelo. Una ruta indica el registro al que se une y el modelo que ejecuta; una lista vacía no registra ninguna.",
+        "web_opencode_cli__models_on": "Modelos que responde OpenCode",
+        "web_opencode_cli__models_on_help": "Solo se crea una ruta para un modelo marcado. Al principio solo están marcados los modelos gratuitos: un modelo de pago a través de OpenCode agota su plan en pocas solicitudes. Un modelo que aparece más tarde empieza sin marcar. Tus propias rutas se conservan estén marcadas o no.",
+        "web_opencode_cli__allow_pay_as_you_go": "Permitir pago por uso",
+        "web_opencode_cli__allow_pay_as_you_go_help": "Usar un modelo cuyo plan ha caducado, facturado por uso. Desactivado: un modelo cuyo plan caducó no se ofrece. Se aplica desde la próxima carga."
+    }
+}

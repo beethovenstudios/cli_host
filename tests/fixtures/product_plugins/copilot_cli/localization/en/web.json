@@ -1,0 +1,12 @@
+{
+    "web": {
+        "web_copilot_cli__program": "GitHub Copilot program path",
+        "web_copilot_cli__program_help": "Full path of the copilot program. Leave empty to find it by name in the usual install folders.",
+        "web_copilot_cli__routes": "GitHub Copilot routes",
+        "web_copilot_cli__routes_help": "The routes this plugin registers, one entry each. You do not need an entry to use GitHub Copilot: once it is installed and logged in, its models appear as routes by themselves; add an entry only to choose the model and effort of one route. An entry names the register it joins and the model (claude-sonnet-5.5, gpt-6.1-sol). Program, when set, is an absolute path to the copilot program, tried before the plugin's own search.",
+        "web_copilot_cli__models_on": "Models GitHub Copilot answers",
+        "web_copilot_cli__models_on_help": "A route is made only for a ticked model. The GitHub Copilot models are ticked at first. A model that first appears later starts unticked. Your own routes are kept whatever is ticked.",
+        "web_copilot_cli__allow_pay_as_you_go": "Allow pay as you go",
+        "web_copilot_cli__allow_pay_as_you_go_help": "Use a model whose plan has lapsed, billed per use. Off: a model whose plan lapsed is not offered. Takes effect from the next load."
+    }
+}

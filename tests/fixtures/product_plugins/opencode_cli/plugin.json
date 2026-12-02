@@ -1,0 +1,35 @@
+{
+  "manifest": 1,
+  "id": "opencode_cli",
+  "name": "OpenCode CLI",
+  "version": "1.0.1",
+  "api": 1,
+  "entry": "main.js",
+  "requires": ["cli_host"],
+  "memory_mb": 64,
+  "provides": {
+    "llm_style": { "styles": ["cli"] },
+    "route_source": {},
+    "account": {}
+  },
+  "capabilities": {
+    "process": {
+      "programs": ["opencode"],
+      "max_live": 1,
+      "per": "plugin",
+      "search_dirs": { "windows": ["%USERPROFILE%\\.opencode\\bin", "%APPDATA%\\npm\\node_modules\\opencode-ai\\bin"],
+                       "posix": ["~/.opencode/bin"] }
+    },
+    "folder": {},
+    "relay": {},
+    "serve": {},
+    "clock": {},
+    "usage": {},
+    "config": {},
+    "prompts": {},
+    "console": {},
+    "installer": {},
+    "dialog": {},
+    "locale": { "prefix": "web_opencode_cli__" }
+  }
+}

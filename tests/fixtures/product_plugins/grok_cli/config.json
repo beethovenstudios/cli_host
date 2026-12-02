@@ -1,0 +1,85 @@
+{
+  "program": {
+    "value": "",
+    "label_key": "web_grok_cli__program",
+    "help_key": "web_grok_cli__program_help"
+  },
+  "allow_pay_as_you_go": {
+    "value": false,
+    "label_key": "web_grok_cli__allow_pay_as_you_go",
+    "help_key": "web_grok_cli__allow_pay_as_you_go_help"
+  },
+  "models_on": {
+    "value": null,
+    "label_key": "web_grok_cli__models_on",
+    "help_key": "web_grok_cli__models_on_help",
+    "item": { "type": "string", "form": "model_id" },
+    "choices_of": "models"
+  },
+  "routes": {
+    "value": [],
+    "label_key": "web_grok_cli__routes",
+    "help_key": "web_grok_cli__routes_help",
+    "key": "register",
+    "entry": {
+      "register": { "type": "string", "required": true, "form": "name" },
+      "model": { "type": "string", "required": true, "form": "name" },
+      "effort": { "type": "string" },
+      "program": { "type": "string", "form": "absolute_path" },
+      "base_url": { "type": "string" },
+      "api_key_env": { "type": "string" },
+      "api_key": { "type": "string", "secret": true },
+      "stand_in": { "type": "boolean" }
+    }
+  },
+  "native_declined": {
+    "value": [],
+    "label_key": "web_grok_cli__native_declined",
+    "help_key": "web_grok_cli__native_declined_help",
+    "key": "register",
+    "entry": {
+      "register": { "type": "string", "required": true, "form": "name" },
+      "base_url": { "type": "string", "required": true }
+    }
+  },
+  "home_switches": {
+    "value": [
+      { "name": "workflows.enabled", "on": false },
+      { "name": "managed_mcps.enabled", "on": false },
+      { "name": "managed_mcps.gateway_tools_enabled", "on": false },
+      { "name": "features.turn_summary", "on": false },
+      { "name": "features.title_refresh", "on": false },
+      { "name": "features.session_recap", "on": false },
+      { "name": "features.codebase_indexing", "on": false },
+      { "name": "features.repo_status_in_system_prompt", "on": false },
+      { "name": "ui.prompt_suggestions", "on": false },
+      { "name": "goal.enabled", "on": false }
+    ],
+    "label_key": "web_grok_cli__home_switches",
+    "help_key": "web_grok_cli__home_switches_help",
+    "key": "name",
+    "entry": {
+      "name": { "type": "string", "required": true },
+      "on": { "type": "boolean", "required": true }
+    }
+  },
+  "disabled_mcp_servers": {
+    "value": [{ "name": "tasks" }],
+    "label_key": "web_grok_cli__disabled_mcp_servers",
+    "help_key": "web_grok_cli__disabled_mcp_servers_help",
+    "key": "name",
+    "entry": {
+      "name": { "type": "string", "required": true }
+    }
+  },
+  "bundled_skills": {
+    "value": false,
+    "label_key": "web_grok_cli__bundled_skills",
+    "help_key": "web_grok_cli__bundled_skills_help"
+  },
+  "concise_tool_descriptions": {
+    "value": true,
+    "label_key": "web_grok_cli__concise_tool_descriptions",
+    "help_key": "web_grok_cli__concise_tool_descriptions_help"
+  }
+}

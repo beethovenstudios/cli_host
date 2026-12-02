@@ -1,0 +1,12 @@
+{
+    "web": {
+        "web_antigravity_cli__program": "Caminho do programa Antigravity",
+        "web_antigravity_cli__program_help": "Caminho completo do programa agy. Deixe vazio para encontrá-lo pelo nome nas pastas de instalação habituais.",
+        "web_antigravity_cli__routes": "Rotas do Antigravity",
+        "web_antigravity_cli__routes_help": "As rotas que este plugin regista, uma entrada cada. Não precisa de entrada para usar o Antigravity: depois de instalado e com a sessão iniciada, os seus modelos marcados aparecem sozinhos como rotas; acrescente uma entrada apenas para escolher o modelo e o esforço de uma rota. Uma entrada nomeia o registo a que se junta e o modelo, um nome partilhado (gemini-3.8-flash) ou um id completo (gemini-3.8-flash-high). O esforço vem escrito no id do modelo; um valor que o plugin não conhece é assinalado, e a CLI tem a última palavra. Programa, quando definido, é um caminho absoluto para o programa agy, tentado antes da pesquisa própria do plugin. Delegar indica que este modelo pode liderar com os delegados do Beethoven.",
+        "web_antigravity_cli__models_on": "Modelos a que o Antigravity responde",
+        "web_antigravity_cli__models_on_help": "Só é criada uma rota para um modelo marcado. No início estão marcados os modelos Gemini; os modelos Claude e GPT começam sem marca. Um modelo que surja mais tarde começa sem marca. As suas próprias rotas mantêm-se, seja o que for que esteja marcado.",
+        "web_antigravity_cli__allow_pay_as_you_go": "Permitir pagamento por uso",
+        "web_antigravity_cli__allow_pay_as_you_go_help": "Usar um modelo cujo plano expirou, cobrado por uso. Desligado: um modelo cujo plano expirou não é oferecido. Vale a partir do próximo carregamento."
+    }
+}

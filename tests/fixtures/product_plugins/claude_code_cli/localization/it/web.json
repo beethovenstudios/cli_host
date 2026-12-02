@@ -1,0 +1,12 @@
+{
+    "web": {
+        "web_claude_code_cli__program": "Percorso del programma Claude Code",
+        "web_claude_code_cli__program_help": "Percorso completo del programma claude. Lascia vuoto per trovarlo per nome nelle cartelle di installazione abituali.",
+        "web_claude_code_cli__routes": "Rotte di Claude Code",
+        "web_claude_code_cli__routes_help": "Le rotte che questo plugin registra, una voce ciascuna. Non serve una voce per usare Claude Code: una volta installato e con l'accesso eseguito, i suoi modelli compaiono da soli come rotte; aggiungi una voce solo per scegliere il modello e lo sforzo di una rotta. Una voce indica il registro a cui si unisce e il modello, un alias (opus, sonnet, haiku) o un nome completo (claude-opus-5-5). Lo sforzo viene controllato rispetto ai livelli del plugin; un valore fuori da essi viene segnalato, e l'ultima parola spetta alla CLI. Il programma, se impostato, è un percorso assoluto del programma claude, provato prima della ricerca propria del plugin. Delegare indica che questo modello può guidare con i delegati di Beethoven.",
+        "web_claude_code_cli__models_on": "Modelli a cui risponde Claude Code",
+        "web_claude_code_cli__models_on_help": "Una rotta viene creata solo per un modello selezionato. All'inizio sono selezionati i modelli di Claude Code. Un modello che compare più tardi parte non selezionato. Le tue rotte restano comunque, qualunque cosa sia selezionata.",
+        "web_claude_code_cli__allow_pay_as_you_go": "Consenti il pagamento a consumo",
+        "web_claude_code_cli__allow_pay_as_you_go_help": "Usa un modello il cui piano è scaduto, addebitato a consumo. Disattivato: un modello il cui piano è scaduto non viene offerto. Ha effetto dal prossimo caricamento."
+    }
+}

@@ -1,0 +1,12 @@
+{
+    "web": {
+        "web_antigravity_cli__program": "Antigravity プログラムのパス",
+        "web_antigravity_cli__program_help": "agy プログラムのフルパス。空のままにすると、通常のインストール先フォルダーから名前で探します。",
+        "web_antigravity_cli__routes": "Antigravity のルート",
+        "web_antigravity_cli__routes_help": "このプラグインが登録するルートで、1 件ずつのエントリです。Antigravity を使うのにエントリは要りません。インストールしてサインインすると、チェックされたモデルが自動でルートとして現れます。1 つのルートのモデルと工数を選びたいときだけエントリを追加してください。エントリには、参加するレジスターと、共有名 (gemini-3.8-flash) またはフル ID (gemini-3.8-flash-high) のモデルを指定します。工数はモデル ID に含まれます。プラグインが知らない値は警告され、最終的な判断は CLI が持ちます。プログラムを設定した場合は agy プログラムへの絶対パスで、プラグイン自身の検索より先に試されます。委任は、このモデルが Beethoven の委任先とともに主導できることを示します。",
+        "web_antigravity_cli__models_on": "Antigravity が応答するモデル",
+        "web_antigravity_cli__models_on_help": "ルートはチェックされたモデルにだけ作られます。最初は Gemini のモデルがチェックされ、Claude と GPT のモデルはチェックなしで始まります。後から現れたモデルはチェックなしで始まります。独自のルートは、チェックに関係なく保持されます。",
+        "web_antigravity_cli__allow_pay_as_you_go": "従量課金を許可",
+        "web_antigravity_cli__allow_pay_as_you_go_help": "プランが失効したモデルを従量課金で使います。オフの場合、プランが失効したモデルは提供されません。次回の読み込みから反映されます。"
+    }
+}

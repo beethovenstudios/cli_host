@@ -1,0 +1,12 @@
+{
+    "web": {
+        "web_antigravity_cli__program": "Chemin du programme Antigravity",
+        "web_antigravity_cli__program_help": "Chemin complet du programme agy. Laissez vide pour le trouver par son nom dans les dossiers d'installation habituels.",
+        "web_antigravity_cli__routes": "Routes Antigravity",
+        "web_antigravity_cli__routes_help": "Les routes que ce plugin enregistre, une entrée chacune. Vous n'avez pas besoin d'entrée pour utiliser Antigravity : une fois installé et connecté, ses modèles cochés apparaissent d'eux-mêmes comme routes ; n'ajoutez une entrée que pour choisir le modèle et l'effort d'une route. Une entrée nomme le registre qu'elle rejoint et le modèle, un nom partagé (gemini-3.8-flash) ou un identifiant complet (gemini-3.8-flash-high). L'effort est écrit dans l'identifiant du modèle ; une valeur que le plugin ne connaît pas est signalée, et la CLI a le dernier mot. Programme, s'il est renseigné, est un chemin absolu vers le programme agy, essayé avant la recherche propre du plugin. Déléguer indique que ce modèle peut mener avec les délégués de Beethoven.",
+        "web_antigravity_cli__models_on": "Modèles auxquels répond Antigravity",
+        "web_antigravity_cli__models_on_help": "Une route n'est créée que pour un modèle coché. Les modèles Gemini sont cochés au départ ; les modèles Claude et GPT démarrent décochés. Un modèle qui apparaît plus tard démarre décoché. Vos propres routes sont conservées quoi qu'il soit coché.",
+        "web_antigravity_cli__allow_pay_as_you_go": "Autoriser le paiement à l'usage",
+        "web_antigravity_cli__allow_pay_as_you_go_help": "Utiliser un modèle dont l'abonnement a expiré, facturé à l'usage. Désactivé : un modèle dont l'abonnement a expiré n'est pas proposé. Pris en compte dès le prochain chargement."
+    }
+}

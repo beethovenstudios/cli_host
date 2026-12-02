@@ -1,0 +1,22 @@
+{
+    "web": {
+        "web_grok_cli__program": "Grok 程序路径",
+        "web_grok_cli__program_help": "grok 程序的完整路径。留空则在常见的安装文件夹中按名称查找。",
+        "web_grok_cli__routes": "Grok 路由",
+        "web_grok_cli__routes_help": "此插件注册的路由，每个模型一条。路由指明它加入的注册表和运行的模型；列表为空则不注册任何路由。",
+        "web_grok_cli__native_declined": "Grok 已拒绝的路由",
+        "web_grok_cli__native_declined_help": "对由 Beethoven 自己直接调用其服务器的提议回答了“否”并选择“不再询问”的路由。路由以注册名和被拒绝时的地址列出；删除一项即可再次被询问。",
+        "web_grok_cli__models_on": "Grok 响应的模型",
+        "web_grok_cli__models_on_help": "只为已勾选的模型创建路由。起初勾选 Grok 的模型。之后新出现的模型起初不勾选。无论是否勾选，你自己的路由都会保留。",
+        "web_grok_cli__allow_pay_as_you_go": "允许按量付费",
+        "web_grok_cli__allow_pay_as_you_go_help": "使用套餐已失效的模型，按用量计费。关闭时，套餐已失效的模型不会提供。下次加载起生效。",
+        "web_grok_cli__home_switches": "运行时关闭的 Grok 功能",
+        "web_grok_cli__home_switches_help": "每次运行的主目录所设置的 Grok 自身 config.toml 的键,同一开关在 Grok 有变量时一并列出。默认关闭:后台工作流、你账户的托管 MCP 服务器及其网关工具、回合摘要、标题刷新、会话回顾、代码索引、提示词中的仓库状态、提示词建议和 /goal。打开其中一项即可恢复。插件自己写入的键不会在此更改,也不会写入子代理开关:有该开关时,Grok 会拒绝协调者的会话。从下次加载起生效。",
+        "web_grok_cli__disabled_mcp_servers": "MCP servers Grok skips",
+        "web_grok_cli__disabled_mcp_servers_help": "运行从不连接的 Grok 账户服务器。默认:tasks(Grok 的自动化连接器,Beethoven 从不使用其工具,其描述却在每次工具查询时返回)。移除其中一项即可再次连接。从下次加载起生效。",
+        "web_grok_cli__bundled_skills": "保留 Grok 自带的技能",
+        "web_grok_cli__bundled_skills_help": "关闭:Grok 自带的技能会被隐藏,因此它们的列表(约 2,700 个 token)不会随每次调用发送;Beethoven 会话中没有能使用它们的工具。从下次加载起生效。",
+        "web_grok_cli__concise_tool_descriptions": "Concise tool descriptions",
+        "web_grok_cli__concise_tool_descriptions_help": "开启:路由所定义的每个模型都使用 Grok 为其自身工具提供的更简短描述。从下次加载起生效。"
+    }
+}

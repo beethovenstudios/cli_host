@@ -1,0 +1,12 @@
+{
+    "web": {
+        "web_opencode_cli__program": "Pfad des OpenCode-Programms",
+        "web_opencode_cli__program_help": "Vollständiger Pfad des Programms opencode. Leer lassen, um es in den üblichen Installationsordnern über seinen Namen zu finden.",
+        "web_opencode_cli__routes": "OpenCode-Routen",
+        "web_opencode_cli__routes_help": "Die Routen, die dieses Plugin anmeldet, eine je Modell. Eine Route nennt das Register, dem sie beitritt, und das Modell, das sie ausführt; eine leere Liste meldet keine an.",
+        "web_opencode_cli__models_on": "Modelle, die OpenCode beantwortet",
+        "web_opencode_cli__models_on_help": "Nur für ein angehaktes Modell wird eine Route angelegt. Zunächst sind nur die kostenlosen Modelle angehakt: Ein kostenpflichtiges Modell über OpenCode verbraucht den Tarif nach wenigen Anfragen. Ein Modell, das später neu erscheint, beginnt nicht angehakt. Deine eigenen Routen bleiben erhalten, egal was angehakt ist.",
+        "web_opencode_cli__allow_pay_as_you_go": "Nutzungsabhängige Abrechnung erlauben",
+        "web_opencode_cli__allow_pay_as_you_go_help": "Ein Modell nutzen, dessen Tarif abgelaufen ist, abgerechnet pro Nutzung. Aus: Ein Modell mit abgelaufenem Tarif wird nicht angeboten. Gilt ab dem nächsten Laden."
+    }
+}

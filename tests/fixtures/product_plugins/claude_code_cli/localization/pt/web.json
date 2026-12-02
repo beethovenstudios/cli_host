@@ -1,0 +1,12 @@
+{
+    "web": {
+        "web_claude_code_cli__program": "Caminho do programa Claude Code",
+        "web_claude_code_cli__program_help": "Caminho completo do programa claude. Deixe vazio para encontrá-lo pelo nome nas pastas de instalação habituais.",
+        "web_claude_code_cli__routes": "Rotas do Claude Code",
+        "web_claude_code_cli__routes_help": "As rotas que este plugin registra, uma entrada cada. Você não precisa de uma entrada para usar o Claude Code: depois de instalado e com o login feito, seus modelos aparecem sozinhos como rotas; adicione uma entrada só para escolher o modelo e o esforço de uma rota. Uma entrada indica o registro a que se junta e o modelo, um apelido (opus, sonnet, haiku) ou um nome completo (claude-opus-5-5). O esforço é conferido com os níveis do plugin; um valor fora deles gera um aviso, e a última palavra é da CLI. O programa, quando definido, é um caminho absoluto para o programa claude, tentado antes da busca própria do plugin. Delegar indica que este modelo pode liderar com os delegados do Beethoven.",
+        "web_claude_code_cli__models_on": "Modelos que o Claude Code responde",
+        "web_claude_code_cli__models_on_help": "Uma rota só é criada para um modelo marcado. No início, os modelos do Claude Code estão marcados. Um modelo que aparece mais tarde começa desmarcado. Suas próprias rotas são mantidas, esteja o que estiver marcado.",
+        "web_claude_code_cli__allow_pay_as_you_go": "Permitir pagamento por uso",
+        "web_claude_code_cli__allow_pay_as_you_go_help": "Usar um modelo cujo plano expirou, cobrado por uso. Desligado: um modelo cujo plano expirou não é oferecido. Vale a partir do próximo carregamento."
+    }
+}

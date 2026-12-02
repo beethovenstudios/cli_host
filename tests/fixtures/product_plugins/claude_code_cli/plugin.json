@@ -1,0 +1,35 @@
+{
+  "manifest": 1,
+  "id": "claude_code_cli",
+  "name": "Claude Code CLI",
+  "version": "1.0.2",
+  "api": 1,
+  "entry": "main.js",
+  "requires": ["cli_host"],
+  "memory_mb": 64,
+  "provides": {
+    "llm_style": { "styles": ["cli"] },
+    "route_source": {},
+    "account": {}
+  },
+  "capabilities": {
+    "process": {
+      "programs": ["claude"],
+      "max_live": 1,
+      "per": "plugin",
+      "search_dirs": { "windows": ["%USERPROFILE%\\.claude\\bin", "%LOCALAPPDATA%\\Programs\\Claude"],
+                       "posix": ["~/.claude/bin"] }
+    },
+    "folder": {},
+    "relay": {},
+    "serve": {},
+    "clock": {},
+    "usage": {},
+    "config": {},
+    "prompts": {},
+    "installer": {},
+    "console": {},
+    "dialog": {},
+    "locale": { "prefix": "web_claude_code_cli__" }
+  }
+}

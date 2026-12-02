@@ -1,0 +1,12 @@
+{
+    "web": {
+        "web_opencode_cli__program": "OpenCode 程序路径",
+        "web_opencode_cli__program_help": "opencode 程序的完整路径。留空则在常见的安装文件夹中按名称查找。",
+        "web_opencode_cli__routes": "OpenCode 路由",
+        "web_opencode_cli__routes_help": "此插件注册的路由，每个模型一条。路由指明它加入的注册表和运行的模型；列表为空则不注册任何路由。",
+        "web_opencode_cli__models_on": "OpenCode 响应的模型",
+        "web_opencode_cli__models_on_help": "只为已勾选的模型创建路由。起初只勾选免费模型：通过 OpenCode 使用付费模型，几次请求就会用完套餐。之后新出现的模型起初不勾选。无论是否勾选，你自己的路由都会保留。",
+        "web_opencode_cli__allow_pay_as_you_go": "允许按量付费",
+        "web_opencode_cli__allow_pay_as_you_go_help": "使用套餐已失效的模型，按用量计费。关闭时，套餐已失效的模型不会提供。下次加载起生效。"
+    }
+}

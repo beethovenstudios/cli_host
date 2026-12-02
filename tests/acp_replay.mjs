@@ -29,8 +29,8 @@ const METHODS = {
 const hasId = (message) => message !== null && typeof message === "object" && message.id !== undefined && message.id !== null;
 const methodOf = (message) => (message !== null && typeof message === "object" && typeof message.method === "string" ? message.method : "");
 
-/** The path of the committed capture @p file of the vendor @p vendor (tests/fixtures/cli_plugins/<vendor>/). */
-export const capturePath = (vendor, file) => join(here, "..", "..", "..", "..", "tests", "fixtures", "cli_plugins", vendor, file);
+/** The path of the committed capture @p file of the vendor @p vendor: this plugin's own copy, tests/fixtures/captures/<vendor>_<file>. */
+export const capturePath = (vendor, file) => join(here, "fixtures", "captures", `${vendor}_${file}`);
 
 export class AcpReplay {
   /** A replay of @p steps. */

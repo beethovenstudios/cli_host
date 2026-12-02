@@ -15,9 +15,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { existsSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 
-import { fixture, libraryDir, libraryFile, loadVendor, server, turn } from "./cli_server.mjs";
+import { fixture, libraryFile, loadVendor, productFolder, server, turn } from "./cli_server.mjs";
 import { beethoven } from "./beethoven.mjs";
 
 const HOST = "hosted_echo_host";
@@ -1340,11 +1340,11 @@ const plainBareRequest = () => sessionRequest([], [], "");
 /** A request that names the server and lists its tools as a name, an object and the same name again as an object. */
 const mixedRequest = () => sessionRequest(["read_file", { name: "done" }, { name: "read_file" }], [], BVN_SERVER);
 
-/** An engine with the product plugin @p id loaded (its folder is a sibling of the library's); @p body gets it with `run(imports, body)`,
+/** An engine with the product plugin @p id loaded (this library's own copy of it, tests/fixtures/product_plugins/<id>/; the library's folder for cli_host); @p body gets it with `run(imports, body)`,
  *  a module of that plugin's world whose answer is the JSON the body leaves in globalThis.bvnCase. The host answers the plugin's own
  *  facts file and nothing else. */
 async function withProduct(id, body) {
-  const folder = join(dirname(libraryDir()), id).replaceAll("\\", "/");
+  const folder = productFolder(id);
   const manifest = JSON.parse(readFileSync(join(folder, "plugin.json"), "utf8"));
   const engine = await beethoven();
   try {

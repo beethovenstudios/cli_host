@@ -1,0 +1,12 @@
+{
+    "web": {
+        "web_claude_code_cli__program": "Ruta del programa Claude Code",
+        "web_claude_code_cli__program_help": "Ruta completa del programa claude. Déjala vacía para buscarlo por su nombre en las carpetas de instalación habituales.",
+        "web_claude_code_cli__routes": "Rutas de Claude Code",
+        "web_claude_code_cli__routes_help": "Las rutas que registra este complemento, una entrada cada una. No necesitas una entrada para usar Claude Code: una vez instalado y con la sesión iniciada, sus modelos aparecen solos como rutas; añade una entrada solo para elegir el modelo y el esfuerzo de una ruta. Una entrada indica el registro al que se une y el modelo, un alias (opus, sonnet, haiku) o un nombre completo (claude-opus-5-5). El esfuerzo se comprueba contra los niveles del complemento; un valor fuera de ellos genera un aviso, y la última palabra la tiene la CLI. El programa, si se indica, es una ruta absoluta al programa claude, que se prueba antes de la búsqueda propia del complemento. Delegar indica que este modelo puede dirigir con los delegados de Beethoven.",
+        "web_claude_code_cli__models_on": "Modelos que responde Claude Code",
+        "web_claude_code_cli__models_on_help": "Solo se crea una ruta para un modelo marcado. Al principio están marcados los modelos de Claude Code. Un modelo que aparece más tarde empieza sin marcar. Tus propias rutas se conservan esté lo que esté marcado.",
+        "web_claude_code_cli__allow_pay_as_you_go": "Permitir pago por uso",
+        "web_claude_code_cli__allow_pay_as_you_go_help": "Usar un modelo cuyo plan ha caducado, facturado por uso. Desactivado: un modelo cuyo plan caducó no se ofrece. Se aplica desde la próxima carga."
+    }
+}

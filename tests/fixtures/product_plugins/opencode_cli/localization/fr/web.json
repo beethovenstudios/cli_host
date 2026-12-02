@@ -1,0 +1,12 @@
+{
+    "web": {
+        "web_opencode_cli__program": "Chemin du programme OpenCode",
+        "web_opencode_cli__program_help": "Chemin complet du programme opencode. Laissez vide pour le trouver par son nom dans les dossiers d'installation habituels.",
+        "web_opencode_cli__routes": "Routes OpenCode",
+        "web_opencode_cli__routes_help": "Les routes que ce plugin enregistre, une par modèle. Une route nomme le registre qu'elle rejoint et le modèle qu'elle exécute ; une liste vide n'en enregistre aucune.",
+        "web_opencode_cli__models_on": "Modèles auxquels OpenCode répond",
+        "web_opencode_cli__models_on_help": "Une route n'est créée que pour un modèle coché. Au départ, seuls les modèles gratuits sont cochés : un modèle payant via OpenCode épuise son forfait en quelques requêtes. Un modèle qui apparaît plus tard démarre décoché. Vos propres routes sont conservées, cochées ou non.",
+        "web_opencode_cli__allow_pay_as_you_go": "Autoriser le paiement à l'usage",
+        "web_opencode_cli__allow_pay_as_you_go_help": "Utiliser un modèle dont l'abonnement a expiré, facturé à l'usage. Désactivé : un modèle dont l'abonnement a expiré n'est pas proposé. Pris en compte dès le prochain chargement."
+    }
+}

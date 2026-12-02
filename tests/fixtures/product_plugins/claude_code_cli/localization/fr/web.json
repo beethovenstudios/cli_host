@@ -1,0 +1,12 @@
+{
+    "web": {
+        "web_claude_code_cli__program": "Chemin du programme Claude Code",
+        "web_claude_code_cli__program_help": "Chemin complet du programme claude. Laissez vide pour le trouver par son nom dans les dossiers d'installation habituels.",
+        "web_claude_code_cli__routes": "Routes Claude Code",
+        "web_claude_code_cli__routes_help": "Les routes que ce plugin enregistre, une entrée chacune. Vous n'avez pas besoin d'entrée pour utiliser Claude Code : une fois installé et connecté, ses modèles apparaissent d'eux-mêmes comme routes ; ajoutez une entrée seulement pour choisir le modèle et l'effort d'une route. Une entrée nomme le registre qu'elle rejoint et le modèle, un alias (opus, sonnet, haiku) ou un nom complet (claude-opus-5-5). L'effort est vérifié par rapport aux niveaux du plugin ; une valeur hors de ces niveaux est signalée, et la CLI a le dernier mot. Le programme, s'il est renseigné, est un chemin absolu vers le programme claude, essayé avant la recherche propre du plugin. Déléguer indique que ce modèle peut diriger avec les délégués de Beethoven.",
+        "web_claude_code_cli__models_on": "Modèles auxquels Claude Code répond",
+        "web_claude_code_cli__models_on_help": "Une route n'est créée que pour un modèle coché. Au départ, les modèles de Claude Code sont cochés. Un modèle qui apparaît plus tard démarre décoché. Vos propres routes sont conservées, quoi qu'il soit coché.",
+        "web_claude_code_cli__allow_pay_as_you_go": "Autoriser le paiement à l'usage",
+        "web_claude_code_cli__allow_pay_as_you_go_help": "Utiliser un modèle dont l'abonnement a expiré, facturé à l'usage. Désactivé : un modèle dont l'abonnement a expiré n'est pas proposé. Pris en compte dès le prochain chargement."
+    }
+}

@@ -1,0 +1,14 @@
+{
+    "web": {
+        "web_codex_cli__program": "Codex 程序路径",
+        "web_codex_cli__program_help": "codex 程序的完整路径。留空则在常见的安装文件夹中按名称查找。",
+        "web_codex_cli__routes": "Codex 路由",
+        "web_codex_cli__routes_help": "此插件注册的路由，每个模型一条。路由指明它加入的注册表和运行的模型；列表为空则不注册任何路由。",
+        "web_codex_cli__native_declined": "Codex 已拒绝的路由",
+        "web_codex_cli__native_declined_help": "对由 Beethoven 自己直接调用其服务器的提议回答了“否”并选择“不再询问”的路由。路由以注册名和被拒绝时的地址列出；删除一项即可再次被询问。",
+        "web_codex_cli__models_on": "Codex 响应的模型",
+        "web_codex_cli__models_on_help": "只为已勾选的模型创建路由。起初勾选 Codex 的模型。之后新出现的模型起初不勾选。无论是否勾选，你自己的路由都会保留。",
+        "web_codex_cli__allow_pay_as_you_go": "允许按量付费",
+        "web_codex_cli__allow_pay_as_you_go_help": "使用套餐已失效的模型，按用量计费。关闭时，套餐已失效的模型不会提供。下次加载起生效。"
+    }
+}

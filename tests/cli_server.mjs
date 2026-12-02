@@ -150,11 +150,15 @@ export function libraryDir() {
 /** The text of the file @p relative of the library a case judges. */
 export const libraryFile = (relative) => readFileSync(join(libraryDir(), relative), "utf8");
 
-/** The facts (cli.json) of the product's vendor plugin @p id, parsed, from the checkouts the case judges. */
+/** The folder of the product vendor plugin @p id as this library's tests hold it: a copy of the plugin (tests/fixtures/product_plugins/<id>/), so
+ *  the library is judged against the vendors it serves with no vendor repository beside it. The library's own folder answers "cli_host". */
+export function productFolder(id) {
+  return id === "cli_host" ? libraryDir().replaceAll("\\", "/") : join(here, "fixtures", "product_plugins", id).replaceAll("\\", "/");
+}
+
+/** The facts (cli.json) of the product's vendor plugin @p id, parsed. */
 export function vendorFacts(id) {
-  const checkouts = process.env.BVN_PLUGIN_CHECKOUTS;
-  const folder = checkouts ? join(checkouts, id) : join(here, "..", "..", id);
-  return JSON.parse(readFileSync(join(folder, "cli.json"), "utf8"));
+  return JSON.parse(readFileSync(join(productFolder(id), "cli.json"), "utf8"));
 }
 
 /**

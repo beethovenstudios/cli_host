@@ -1,0 +1,22 @@
+{
+    "web": {
+        "web_grok_cli__program": "Percorso del programma Grok",
+        "web_grok_cli__program_help": "Percorso completo del programma grok. Lascia vuoto per trovarlo per nome nelle cartelle di installazione abituali.",
+        "web_grok_cli__routes": "Rotte di Grok",
+        "web_grok_cli__routes_help": "Le rotte che questo plugin registra, una per modello. Una rotta indica il registro a cui si unisce e il modello che esegue; un elenco vuoto non ne registra nessuna.",
+        "web_grok_cli__native_declined": "Rotte di Grok rifiutate",
+        "web_grok_cli__native_declined_help": "Rotte a cui hai risposto No e non chiedere più all'offerta di chiamare il loro server direttamente da Beethoven. Una rotta è elencata con il nome di registro e l'indirizzo a cui è stata rifiutata; rimuovine una per ricevere di nuovo la domanda.",
+        "web_grok_cli__models_on": "Modelli a cui risponde Grok",
+        "web_grok_cli__models_on_help": "Una rotta viene creata solo per un modello selezionato. All'inizio sono selezionati i modelli di Grok. Un modello che compare più tardi parte non selezionato. Le tue rotte restano, qualunque cosa sia selezionata.",
+        "web_grok_cli__allow_pay_as_you_go": "Consenti il pagamento a consumo",
+        "web_grok_cli__allow_pay_as_you_go_help": "Usa un modello il cui piano è scaduto, addebitato a consumo. Disattivato: un modello il cui piano è scaduto non viene offerto. Ha effetto dal prossimo caricamento.",
+        "web_grok_cli__home_switches": "Funzioni di Grok che un'esecuzione disattiva",
+        "web_grok_cli__home_switches_help": "Chiavi del config.toml proprio di Grok che il home di ogni esecuzione imposta, ciascuna con la variabile di Grok per lo stesso interruttore dove esiste. Disattivate per impostazione predefinita: flussi di lavoro in background, i server MCP gestiti del tuo account e i loro strumenti gateway, riepiloghi di turno, aggiornamenti dei titoli, riassunti di sessione, indicizzazione del codice, lo stato del repository nel prompt, suggerimenti di prompt e /goal. Attivane una per restituirla. Una chiave che il plugin scrive da sé non viene mai cambiata qui, e nessun interruttore dei subagenti viene scritto: con uno, Grok rifiuta la sessione di un coordinatore. Ha effetto dal prossimo caricamento.",
+        "web_grok_cli__disabled_mcp_servers": "MCP servers Grok skips",
+        "web_grok_cli__disabled_mcp_servers_help": "Server del tuo account Grok a cui un'esecuzione non si collega mai. Predefinito: tasks, il connettore di automazioni di Grok, i cui strumenti Beethoven non usa mai e le cui descrizioni tornano a ogni consultazione degli strumenti. Rimuovine uno per collegarlo di nuovo. Ha effetto dal prossimo caricamento.",
+        "web_grok_cli__bundled_skills": "Mantieni le skill incluse di Grok",
+        "web_grok_cli__bundled_skills_help": "Disattivato: le skill che vengono con Grok sono nascoste, quindi il loro elenco (circa 2.700 token) non viene inviato a ogni chiamata; una sessione Beethoven non ha uno strumento che possa usarle. Ha effetto dal prossimo caricamento.",
+        "web_grok_cli__concise_tool_descriptions": "Concise tool descriptions",
+        "web_grok_cli__concise_tool_descriptions_help": "Attivato: ogni modello che una route definisce usa le descrizioni più brevi che Grok dà dei propri strumenti. Ha effetto dal prossimo caricamento."
+    }
+}

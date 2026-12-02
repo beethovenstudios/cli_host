@@ -1,0 +1,22 @@
+{
+    "web": {
+        "web_grok_cli__program": "Pfad des Grok-Programms",
+        "web_grok_cli__program_help": "Vollständiger Pfad des Programms grok. Leer lassen, um es in den üblichen Installationsordnern über seinen Namen zu finden.",
+        "web_grok_cli__routes": "Grok-Routen",
+        "web_grok_cli__routes_help": "Die Routen, die dieses Plugin anmeldet, eine je Modell. Eine Route nennt das Register, dem sie beitritt, und das Modell, das sie ausführt; eine leere Liste meldet keine an.",
+        "web_grok_cli__native_declined": "Grok-Routen, die abgelehnt wurden",
+        "web_grok_cli__native_declined_help": "Routen, bei denen du dem Angebot, ihren Server direkt von Beethoven aus aufzurufen, mit Nein und Nicht mehr fragen geantwortet hast. Eine Route steht mit ihrem Registernamen und der Adresse da, bei der sie abgelehnt wurde; entferne eine, um wieder danach gefragt zu werden.",
+        "web_grok_cli__models_on": "Modelle, die Grok beantwortet",
+        "web_grok_cli__models_on_help": "Nur für ein angehaktes Modell wird eine Route angelegt. Zunächst sind die Grok-Modelle angehakt. Ein Modell, das später neu erscheint, beginnt nicht angehakt. Deine eigenen Routen bleiben erhalten, egal was angehakt ist.",
+        "web_grok_cli__allow_pay_as_you_go": "Nutzungsabhängige Abrechnung erlauben",
+        "web_grok_cli__allow_pay_as_you_go_help": "Ein Modell nutzen, dessen Tarif abgelaufen ist, abgerechnet pro Nutzung. Aus: Ein Modell mit abgelaufenem Tarif wird nicht angeboten. Gilt ab dem nächsten Laden.",
+        "web_grok_cli__home_switches": "Grok-Funktionen, die ein Lauf abschaltet",
+        "web_grok_cli__home_switches_help": "Schlüssel aus Groks eigener config.toml, die das Home jedes Laufs setzt, jeweils mit Groks Variable für denselben Schalter, wo es eine gibt. Standardmäßig aus: Hintergrund-Workflows, die verwalteten MCP-Server deines Kontos und ihre Gateway-Werkzeuge, Zug-Zusammenfassungen, Titel-Aktualisierungen, Sitzungsrückblicke, Code-Indizierung, der Repository-Status im Prompt, Prompt-Vorschläge und /goal. Schalte einen ein, um ihn zurückzugeben. Ein Schlüssel, den das Plugin selbst schreibt, wird hier nie geändert, und kein Subagent-Schalter wird geschrieben: mit einem lehnt Grok die Sitzung eines Koordinators ab. Wirkt ab dem nächsten Laden.",
+        "web_grok_cli__disabled_mcp_servers": "MCP servers Grok skips",
+        "web_grok_cli__disabled_mcp_servers_help": "Server deines Grok-Kontos, die ein Lauf nie anbindet. Standard: tasks, Groks Automations-Anschluss, dessen Werkzeuge Beethoven nie nutzt und dessen Beschreibungen bei jeder Werkzeugabfrage zurückkommen. Entferne einen, um ihn wieder anzubinden. Wirkt ab dem nächsten Laden.",
+        "web_grok_cli__bundled_skills": "Groks mitgelieferte Skills behalten",
+        "web_grok_cli__bundled_skills_help": "Aus: Die mit Grok gelieferten Skills sind verborgen, daher wird ihre Liste (etwa 2.700 Tokens) nicht mit jedem Aufruf gesendet; eine Beethoven-Sitzung hat kein Werkzeug, das sie nutzen könnte. Wirkt ab dem nächsten Laden.",
+        "web_grok_cli__concise_tool_descriptions": "Concise tool descriptions",
+        "web_grok_cli__concise_tool_descriptions_help": "An: Jedes Modell, das eine Route definiert, nutzt Groks kürzere Beschreibungen seiner eigenen Werkzeuge. Wirkt ab dem nächsten Laden."
+    }
+}

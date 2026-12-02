@@ -1,0 +1,12 @@
+{
+    "web": {
+        "web_claude_code_cli__program": "Claude Code プログラムのパス",
+        "web_claude_code_cli__program_help": "claude プログラムのフルパス。空のままにすると、通常のインストール先フォルダーから名前で探します。",
+        "web_claude_code_cli__routes": "Claude Code のルート",
+        "web_claude_code_cli__routes_help": "このプラグインが登録するルートで、1 件ずつ項目にします。Claude Code を使うのに項目は要りません。インストールしてログインすれば、そのモデルは自動でルートとして現れます。1 つのルートのモデルと思考量を選びたいときだけ項目を追加してください。項目は参加するレジスターとモデルを指定します。モデルはエイリアス (opus、sonnet、haiku) または正式名 (claude-opus-5-5) です。思考量はプラグインのレベルと照合され、範囲外の値は警告されますが、最終的な判断は CLI にあります。プログラムを設定した場合は claude プログラムの絶対パスで、プラグイン自身の検索より先に試されます。delegate は、このモデルが Beethoven のデリゲートを使ってリードできることを示します。",
+        "web_claude_code_cli__models_on": "Claude Code が応答するモデル",
+        "web_claude_code_cli__models_on_help": "ルートはチェックしたモデルに対してのみ作られます。最初は Claude Code のモデルがチェックされています。後から現れたモデルはチェックなしで始まります。あなた自身のルートは、チェックの有無にかかわらず保持されます。",
+        "web_claude_code_cli__allow_pay_as_you_go": "従量課金を許可",
+        "web_claude_code_cli__allow_pay_as_you_go_help": "プランが失効したモデルを従量課金で使います。オフの場合、プランが失効したモデルは提供されません。次回の読み込みから反映されます。"
+    }
+}

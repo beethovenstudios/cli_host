@@ -189,6 +189,9 @@ async function withLoop(body, options = {}) {
     topic: (name) => `plugin.${PLUGIN}.${name}`,
     told: (name) => engine.bus.filter((line) => line.bus === rig.topic(name)).length,
     ended: (index) => children[index].killed,
+    /** Waits for the kill of process @p index to reach the case: the engine says it on its own line, which may follow the end of the calls
+     *  the kill ended, so a case that asserts the kill waits for it (a bound that runs out is the failure, @p what its words). */
+    awaitEnded: (index, what = "the process was not killed") => engine.changed(() => children[index].killed, what),
   };
   try {
     await body(rig);
@@ -223,7 +226,7 @@ test("CliHostLoopback.NoPortWithinStartClockFailsTheStart", () =>
     assert.ok(await rig.drive(() => call.done));
     assert.ok(call.result.error.includes("named no port within 2000 ms"), call.result.error);
     assert.equal(rig.spawns(), 1);
-    assert.ok(rig.ended(0), "the process that named no port was left running");
+    await rig.awaitEnded(0, "the process that named no port was left running");
     assert.equal(rig.echo.posted.length, 0);
     const again = rig.submit("B");
     await rig.up(1);
@@ -309,7 +312,7 @@ test("CliHostLoopback.UnreachablePortEndsEveryAgent", () =>
     assert.ok(a.result.error.startsWith("server gone"), a.result.error);
     assert.ok(b.result.error.startsWith("server gone"), b.result.error);
     assert.ok(rig.echo.unreached() >= 2);
-    assert.ok(rig.ended(0), "the process whose port went away was not killed");
+    await rig.awaitEnded(0, "the process whose port went away was not killed");
     await rig.engine.awaitBus(rig.topic("process_ended"));
     assert.equal(rig.told("process_ended"), 1);
   }));
@@ -348,7 +351,7 @@ test("CliHostLoopback.AProcessWhosePortRefusedIsStartedAgainForTheNextCall", () 
     rig.echo.state.unreachable = true;
     assert.ok(await rig.drive(() => first.done));
     assert.ok(first.result.error.startsWith("server gone"), first.result.error);
-    assert.ok(rig.ended(0));
+    await rig.awaitEnded(0);
     rig.echo.state.unreachable = false;
     rig.echo.state.finishAtOnce = true;
     const next = rig.submit("B");
@@ -493,7 +496,7 @@ test("CliHostLoopback.ATokenWrittenAfterThePortRefusesTheMode", () =>
     rig.seedLog(0, `${rig.portNamed()}error: the request's header was refused: ${TOKEN_ARG}${token}
 `);
     assert.ok(await rig.drive(() => rig.ended(0) || call.done));
-    assert.ok(rig.ended(0), "the process that wrote its token into its log was not killed");
+    await rig.awaitEnded(0, "the process that wrote its token into its log was not killed");
     assert.ok(await rig.drive(() => call.done));
     assert.ok(call.result.error, "the call on a process that wrote its token into its log ended as done");
     assert.ok(await logRemoved(rig, rig.logPath(0)), "the log that holds the token was not removed");
@@ -585,7 +588,7 @@ test("CliHostLoopback.TokenInTheLogRefusesTheMode", () =>
     assert.ok(await rig.drive(() => call.done));
     assert.ok(call.result.error);
     assert.equal(rig.spawns(), 1);
-    assert.ok(rig.ended(0), "the process whose log holds its token was not killed");
+    await rig.awaitEnded(0, "the process whose log holds its token was not killed");
     assert.equal(rig.echo.posted.length, 0, "a request was posted to a process whose log holds its token");
     assert.ok(await logRemoved(rig, rig.logPath(0)), "the log that holds the token was not removed");
     await rig.engine.awaitBus(rig.topic("process_refused"));
@@ -613,7 +616,7 @@ test("CliHostLoopback.MissingMethodRefusesUntilTheNextLoad", () =>
     assert.ok(await rig.drive(() => call.done));
     assert.ok(call.result.error.includes(words), call.result.error);
     assert.equal(rig.spawns(), 1);
-    assert.ok(rig.ended(0), "the refused process was left running");
+    await rig.awaitEnded(0, "the refused process was left running");
     assert.equal(rig.echo.count("/echo/Open"), 0, "a session opened on a process that was not ready");
     await rig.engine.awaitBus(rig.topic("process_refused"));
     assert.equal(rig.told("process_refused"), 1);

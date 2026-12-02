@@ -1,0 +1,37 @@
+{
+  "manifest": 1,
+  "id": "copilot_cli",
+  "name": "GitHub Copilot CLI",
+  "version": "1.0.1",
+  "api": 1,
+  "entry": "main.js",
+  "requires": ["cli_host"],
+  "memory_mb": 64,
+  "provides": {
+    "llm_style": { "styles": ["cli"] },
+    "route_source": {},
+    "account": {}
+  },
+  "capabilities": {
+    "process": {
+      "programs": ["copilot"],
+      "max_live": 1,
+      "per": "plugin",
+      "search_dirs": { "windows": ["%LOCALAPPDATA%\\GitHubCopilotCLI",
+                                   "%APPDATA%\\npm\\node_modules\\@github\\copilot\\node_modules\\@github\\copilot-win32-x64",
+                                   "%APPDATA%\\npm\\node_modules\\@github\\copilot\\node_modules\\@github\\copilot-win32-arm64"],
+                       "posix": ["~/.local/bin", "/usr/local/bin"] }
+    },
+    "folder": { "home_links": { "login": ".copilot/config.json" }, "home_vars": { ".copilot": "COPILOT_HOME" } },
+    "relay": {},
+    "serve": {},
+    "clock": {},
+    "usage": {},
+    "config": {},
+    "prompts": {},
+    "installer": {},
+    "console": {},
+    "dialog": {},
+    "locale": { "prefix": "web_copilot_cli__" }
+  }
+}

@@ -1,0 +1,12 @@
+{
+    "web": {
+        "web_claude_code_cli__program": "Pfad des Claude-Code-Programms",
+        "web_claude_code_cli__program_help": "Vollständiger Pfad des Programms claude. Leer lassen, um es in den üblichen Installationsordnern über seinen Namen zu finden.",
+        "web_claude_code_cli__routes": "Claude-Code-Routen",
+        "web_claude_code_cli__routes_help": "Die Routen, die dieses Plugin anmeldet, je ein Eintrag. Für Claude Code brauchen Sie keinen Eintrag: Sobald es installiert und angemeldet ist, erscheinen seine Modelle von selbst als Routen; legen Sie einen Eintrag nur an, um Modell und Aufwand einer Route zu wählen. Ein Eintrag nennt das Register, dem er beitritt, und das Modell, einen Alias (opus, sonnet, haiku) oder einen vollen Namen (claude-opus-5-5). Der Aufwand wird gegen die Stufen des Plugins geprüft; ein Wert außerhalb davon wird gemeldet, und das letzte Wort hat die CLI. Programm ist, wenn gesetzt, ein absoluter Pfad zum Programm claude, der vor der eigenen Suche des Plugins versucht wird. Delegieren besagt, dass dieses Modell mit den Delegierten von Beethoven führen kann.",
+        "web_claude_code_cli__models_on": "Modelle, die Claude Code beantwortet",
+        "web_claude_code_cli__models_on_help": "Nur für ein angehaktes Modell wird eine Route angelegt. Zunächst sind die Claude-Code-Modelle angehakt. Ein Modell, das später neu erscheint, beginnt nicht angehakt. Ihre eigenen Routen bleiben erhalten, egal was angehakt ist.",
+        "web_claude_code_cli__allow_pay_as_you_go": "Nutzungsabhängige Abrechnung erlauben",
+        "web_claude_code_cli__allow_pay_as_you_go_help": "Ein Modell nutzen, dessen Tarif abgelaufen ist, abgerechnet pro Nutzung. Aus: Ein Modell mit abgelaufenem Tarif wird nicht angeboten. Gilt ab dem nächsten Laden."
+    }
+}

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bvn-prompt>
+  <bvn-section id="grok_cli.instructions_heading" agents="cli"><p># Instructions</p></bvn-section>
+  <bvn-section id="grok_cli.task_heading" agents="cli"><p># Task</p></bvn-section>
+  <bvn-section id="grok_cli.coordinator_description" agents="cli"><p>The coordinator of a Beethoven compose; only the server's tools.</p></bvn-section>
+  <bvn-section id="grok_cli.served_description" agents="cli"><p>A session of a Beethoven run; only the server's tools.</p></bvn-section>
+  <bvn-section id="grok_cli.served_tools" agents="cli"><p>Your project tools are on the MCP server named bvn: find them with search_tool and call them with use_tool. They are not tools of their own name.</p></bvn-section>
+  <bvn-section id="grok_cli.coordinator_body" agents="cli"><p>You are the coordinator of a coding run. Your project tools are on the MCP server named bvn: find them with search_tool and call them with use_tool.</p></bvn-section>
+  <bvn-section id="grok_cli.coordinator_body.redaction" agents="cli" tags="redaction"><p>Names and other private details in what you read may be shown as stand-in names, or as bracketed labels such as [GIVEN_1]. Treat each as the real thing and copy it exactly as shown in every task, instruction and message you write. Never guess the real value and never ask for it. Beethoven puts the real values back when a file is written or a command runs.</p></bvn-section>
+  <bvn-section id="grok_cli.tool_input_not_json" agents="cli"><p>use_tool did not run: its tool_input is text that does not read as a JSON object ({error}). Write tool_input as an object holding the tool's arguments, each quote inside a text value escaped once, and make the call again.</p></bvn-section>
+</bvn-prompt>

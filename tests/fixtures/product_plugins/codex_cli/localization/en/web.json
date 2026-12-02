@@ -1,0 +1,14 @@
+{
+    "web": {
+        "web_codex_cli__program": "Codex program path",
+        "web_codex_cli__program_help": "Full path of the codex program. Leave empty to find it by name in the usual install folders.",
+        "web_codex_cli__routes": "Codex routes",
+        "web_codex_cli__routes_help": "The routes this plugin registers, one per model. A route names the register it joins and the model it runs; an empty list registers none.",
+        "web_codex_cli__native_declined": "Codex routes declined",
+        "web_codex_cli__native_declined_help": "Routes you answered No, do not ask again, to the offer to call their server from Beethoven itself. A route is listed by its register name and the address it was declined at; remove one to be asked about it again.",
+        "web_codex_cli__models_on": "Models Codex answers",
+        "web_codex_cli__models_on_help": "A route is made only for a ticked model. The Codex models are ticked at first. A model that first appears later starts unticked. Your own routes are kept whatever is ticked.",
+        "web_codex_cli__allow_pay_as_you_go": "Allow pay as you go",
+        "web_codex_cli__allow_pay_as_you_go_help": "Use a model whose plan has lapsed, billed per use. Off: a model whose plan lapsed is not offered. Takes effect from the next load."
+    }
+}

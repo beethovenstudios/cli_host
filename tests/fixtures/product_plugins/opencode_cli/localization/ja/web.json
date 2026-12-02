@@ -1,0 +1,12 @@
+{
+    "web": {
+        "web_opencode_cli__program": "OpenCode プログラムのパス",
+        "web_opencode_cli__program_help": "opencode プログラムのフルパス。空のままにすると、通常のインストール先フォルダーから名前で探します。",
+        "web_opencode_cli__routes": "OpenCode のルート",
+        "web_opencode_cli__routes_help": "このプラグインが登録するルートの一覧で、モデルごとに 1 つです。ルートは参加するレジスターと実行するモデルを指定します。一覧が空なら何も登録しません。",
+        "web_opencode_cli__models_on": "OpenCode が応答するモデル",
+        "web_opencode_cli__models_on_help": "ルートはチェックしたモデルに対してのみ作られます。最初にチェックされているのは無料のモデルだけです。OpenCode 経由の有料モデルは数回のリクエストでプランを使い切ります。後から現れたモデルはチェックなしで始まります。ご自身のルートは、チェックの有無にかかわらず維持されます。",
+        "web_opencode_cli__allow_pay_as_you_go": "従量課金を許可",
+        "web_opencode_cli__allow_pay_as_you_go_help": "プランが失効したモデルを従量課金で使います。オフの場合、プランが失効したモデルは提供されません。次回の読み込みから反映されます。"
+    }
+}
