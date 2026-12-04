@@ -2,7 +2,7 @@
   "manifest": 1,
   "id": "copilot_cli",
   "name": "GitHub Copilot CLI",
-  "version": "1.0.1",
+  "version": "0.0.0-PROTOTYPE-DO NOT CHANGE",
   "api": 1,
   "entry": "main.js",
   "requires": ["cli_host"],
