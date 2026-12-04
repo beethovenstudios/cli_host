@@ -563,7 +563,11 @@ test("CliHostLoopback.FreshPerStartOnlyInArgvAndHeader", () =>
     assert.ok(!JSON.stringify(first.result).includes(token));
     assert.ok(!(await rig.engine.logTake()).some((line) => line.includes(token)), "a log line holds the token");
     // A new start, after the first process ended, is given a token of its own.
+    // The end is told to the plugin before the next call is posted: a call posted ahead of it would go to the dead process and start
+    // another only after polls the case does not drive.
+    const told = rig.engine.told.length + 1;
     rig.children[0].exit(0);
+    await rig.engine.awaitTold(told);
     await rig.settle();
     const before = rig.echo.posted.length;
     const second = rig.submit("B");

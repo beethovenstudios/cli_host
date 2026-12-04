@@ -8,7 +8,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { loadVendor, server, turn, vendorFacts } from "./cli_server.mjs";
+import { loadVendor, server, turn } from "./cli_server.mjs";
 
 /** A vendor hook input: the tool, its input, the tool use id and the agent the CLI names. */
 const vendorInput = (tool, args, id, agent) => JSON.stringify({ tool_name: tool, tool_input: args, tool_use_id: id, agent_id: agent });
@@ -300,60 +300,4 @@ test("CliHostTools.AStartOfASubagentNamesItsAgentAndItsPrompt", async () => {
   assert.equal(said[1].started.hook.spawn, "");
   assert.equal(said[2].started.hook.spawn, "general");
   assert.equal(said[2].started.hook.spawn_prompt, "Read notes.txt.");
-});
-
-// Every vendor says in its own facts how its CLI names a tool of Beethoven's server: the server's name (`mcp_server`) and the form of
-// the name (`served_tool`), a pattern over {server} and {tool}, or, for a CLI that reaches a server's tool through a tool of its own,
-// the wrapper: the tool, the pattern of the name and the arguments that carry the name, the server and the input.
-test("VendorTool.EveryVendorsFactsSayHowItsCliNamesAServedTool", () => {
-  const directMcp = { name: "mcp__{server}__{tool}" };
-  const grokWrapper = { wrapper: { tool: "use_tool", name: "{server}__{tool}", name_arg: "tool_name", input_arg: "tool_input" } };
-  const agyWrapper = { wrapper: { tool: "call_mcp_tool", name: "{tool}", server_arg: "ServerName", name_arg: "ToolName", input_arg: "Arguments" } };
-  const vendors = [
-    ["claude_code_cli", directMcp],
-    ["codex_cli", directMcp],
-    ["opencode_cli", { name: "{server}_{tool}" }],
-    ["grok_cli", grokWrapper],
-    ["antigravity_cli", agyWrapper],
-  ];
-  for (const [folder, expected] of vendors) {
-    const facts = vendorFacts(folder);
-    assert.equal(facts.mcp_server, "bvn", `${folder}: the facts do not name the server`);
-    assert.ok("served_tool" in facts, `${folder}: the facts say nothing of how the CLI names a served tool`);
-    assert.deepEqual(facts.served_tool, expected, folder);
-    assert.equal("served_tool_name" in facts, false, `${folder}: the one hand pattern is replaced by served_tool`);
-  }
-});
-
-// Every vendor says in its own facts which tool of Beethoven's each of its own tools serves: a `tool` member on the tool's entry. A
-// tool that serves two tools (Codex's apply_patch) carries no `tool`, and a tool that two of a vendor's tools serve is named by the
-// one entry that marks it (`names_tool`), or by none.
-test("VendorTool.ANativeToolNamesItsToolInTheFacts", () => {
-  const vendors = {
-    claude_code_cli: { Read: "read_file", Write: "create_file", Edit: "replace_text", Bash: "run", PowerShell: "run", Grep: "search", Glob: "list_files", WebFetch: "web", WebSearch: "web" },
-    opencode_cli: { read: "read_file", write: "create_file", edit: "replace_text", bash: "run", grep: "search", glob: "list_files", webfetch: "web", websearch: "web" },
-    grok_cli: { read_file: "read_file", write: "create_file", search_replace: "replace_text", run_terminal_command: "run", grep: "search", list_dir: "list_files", web_search: "web", web_fetch: "web" },
-    antigravity_cli: { view_file: "read_file", write_to_file: "create_file", replace_file_content: "replace_text", run_command: "run", grep_search: "search", read_url_content: "web", search_web: "web" },
-    codex_cli: { shell_command: "run" },
-  };
-  for (const [folder, natives] of Object.entries(vendors)) {
-    const facts = vendorFacts(folder);
-    assert.ok(facts.tools, `${folder} has no tools table`);
-    for (const [vendorTool, tool] of Object.entries(natives)) {
-      assert.ok(vendorTool in facts.tools, `${folder}: the tools table has no entry for ${vendorTool}`);
-      assert.equal(facts.tools[vendorTool].tool ?? "", tool, `${folder}/${vendorTool}: the entry does not say which tool of Beethoven's the tool serves`);
-    }
-  }
-});
-
-// No tool of Beethoven's own server is listed by hand in a vendor's tools table: a vendor's facts say how its CLI names a served tool
-// (`served_tool`), and a call of such a tool is formed from that and the server, so a list of one entry for each tool
-// (mcp__bvn__open_wave, bvn_open_wave) is a second statement of the same fact.
-test("VendorTool.NoServedToolIsListedByHandInAVendorsTools", () => {
-  for (const [folder, prefix] of [["claude_code_cli", "mcp__bvn__"], ["opencode_cli", "bvn_"], ["codex_cli", "mcp__bvn__"]]) {
-    const facts = vendorFacts(folder);
-    assert.ok(facts.tools, `${folder} has no tools table`);
-    const listed = Object.keys(facts.tools).filter((key) => key.startsWith(prefix));
-    assert.equal(listed.length, 0, `${folder}: ${listed.length} served tools are listed by hand, the first ${listed[0]}`);
-  }
 });

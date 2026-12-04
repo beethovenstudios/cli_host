@@ -235,7 +235,7 @@ test("CliHostSession.StopOfOneAgentLeavesTheOthers", () =>
     await rig.stop(a);
     await process.awaitLines(3);
     assert.equal(linesWith(process, "stop", aCall), 1, "the interrupt did not name the stopped call alone");
-    process.say(turnEndOf(aCall));
+    await process.say(turnEndOf(aCall));
     assert.ok(!process.killed(), "an interrupt that was honoured killed the process");
     process.answer(bCall, "echo: B");
     assert.equal((await b).body.content, "echo: B");
@@ -297,7 +297,7 @@ test("CliHostSession.StopInterruptsOnlyThatTurn", () =>
     await rig.stop(first);
     await process.awaitLines(3);
     assert.equal(linesWith(process, "stop", aCall), 1, "the interrupt names the stopped call only");
-    process.say(turnEndOf(aCall));
+    await process.say(turnEndOf(aCall));
     assert.ok(!process.killed(), "an interrupt that was honoured leaves the process up");
     process.answer(bCall, "echo: B");
     assert.equal((await second).body.content, "echo: B");
@@ -662,8 +662,7 @@ test("CliHostSession.AFailureThatIsNoLimitCarriesNoLimitAndKeepsItsTokens", () =
     await process.awaitLines(1);
     const aCall = process.callOf("A");
     assert.ok(aCall);
-    process.say([{ name: "limit", call: aCall, which: "usage" }, { name: "usage", call: aCall, input: 120, cached: 20, output: 30 }]);
-    await rig.settle();
+    await process.say([{ name: "limit", call: aCall, which: "usage" }, { name: "usage", call: aCall, input: 120, cached: 20, output: 30 }]);
     rig.advance(PAST_THE_CALL_CLOCK);
     const response = (await call.catch((failure) => failure)).body;
     assert.equal(response.finish_reason, "timeout", response.error);

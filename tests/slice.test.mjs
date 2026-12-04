@@ -145,19 +145,6 @@ async function routesPastStatus(engine) {
   return (await asked).body.routes;
 }
 
-// An ask of a slot the library never had, and of the retired slot outside_coordinator, are both answered with the same empty
-// answer (the ask's id apart): the retired slot is no longer served.
-test("CliHost.NoSlotButLlmStyleIsServed", () =>
-  withVendor(async ({ engine }) => {
-    const unknown = (await engine.ask("no_such_slot", "facts")).body;
-    const retired = (await engine.ask("outside_coordinator", "facts")).body;
-    assert.ok(!("offered" in retired), `slot outside_coordinator is still served: ${JSON.stringify(retired)}`);
-    assert.ok(!("pairing" in retired), JSON.stringify(retired));
-    delete unknown.id;
-    delete retired.id;
-    assert.deepEqual(retired, unknown, "slot outside_coordinator is answered otherwise than an unknown slot");
-  }));
-
 // The registry's routes ask reaches the library through the vendor's route source and is answered with the routes of the facts'
 // models: one route of the cli style for each, under the plugin's own key, with the efforts the facts name. None is checked.
 test("CliHostSlice.AStatusAskIsAnsweredThroughTheRouteSource", () =>

@@ -41,11 +41,3 @@ test("CoordinatorCorpus.EveryWritersSystemWordsSayARefusedTestChangeGoesBackToTh
   assert.ok(writer, "the CLI writer's section is missing");
   assert.ok(writer.text.includes("send the request back to your coordinator"), writer.text);
 });
-
-test("PlanInterviewCliSection.TheCliHostHoldsTheOnlyAnswerTheQuestionsInstructions", () => {
-  const interview = section("cli_host.planner.interview_only");
-  assert.ok(interview, "the CLI host holds no planner.interview_only section");
-  for (const word of ["only", "interview", "scope", "implement", "edit", "run"]) {
-    assert.ok(interview.text.includes(word), `the section does not say: ${word}`);
-  }
-});

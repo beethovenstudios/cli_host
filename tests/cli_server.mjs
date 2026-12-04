@@ -63,6 +63,9 @@ export async function loadVendor(name = "hosted_echo_shared", options = {}) {
       settings: options.settings,
       // The library's own settings (auto_update, ...) stand before the plugin starts, so the library's first read sees them.
       library_settings: options.librarySettings,
+      // How long the run waits, on its clock, for the case to answer an exit it asked (the run's default is 30 s): a case that moves the
+      // clock further while an exit is held (a login window left open) names a longer wait, or the exit would give up at the move.
+      exit_wait_ms: options.exitWaitMs,
     });
     return { engine, started, id: manifest.id, route: `${manifest.id}` };
   } catch (failure) {
