@@ -60,7 +60,7 @@ async function withHold(options, body) {
     (frame.mode === "run" ? runs : servers).push(child);
     peak = Math.max(peak, started.filter((one) => !one.exited).length);
     // A child the library kills ends with its kill, unless the case says it outlives it (child.ignoreKill).
-    child.awaitStdin((one) => one.killed).then(() => { if (!child.ignoreKill && !child.exited) child.exit(0); }, () => {});
+    child.onKilled(() => { if (!child.ignoreKill && !child.exited) child.exit(0); });
     engine.poke();
   });
   const installs = [];

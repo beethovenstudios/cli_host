@@ -111,23 +111,13 @@ async function withUpdateVendor(setting, more, body) {
   // auto_update is the library's setting (a load's own settings are the loaded plugin's), in place before the plugin starts.
   const vendor = await loadVendor("hosted_echo_shared", { edit: withUpdater(more), librarySettings: setting ? { cli_host: { auto_update: setting } } : undefined });
   const installs = [];
-  const waiting = [];
   vendor.engine.onExit("install", (frame) => new Promise((resolve) => {
     const run = { plugin: frame.plugin, argv: frame.argv, finish: (code) => resolve({ code }) };
     installs.push(run);
-    for (const one of waiting.splice(0)) one(run);
+    vendor.engine.poke();
   }));
   /** Answers once @p count installer runs were asked. */
-  const awaitRuns = (count) => {
-    const bound = Number(process.env.BVN_RUN_BOUND_MS ?? 20000);
-    let timer;
-    const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`${count} installer run(s) were not asked within ${bound} ms`)), bound); timer.unref(); });
-    const asked = new Promise((resolve) => {
-      const check = () => (installs.length >= count ? resolve(installs) : waiting.push(check));
-      check();
-    });
-    return Promise.race([asked, late]).finally(() => clearTimeout(timer));
-  };
+  const awaitRuns = (count) => vendor.engine.changed(() => installs.length >= count, `${count} installer run(s) asked`).then(() => installs);
   try {
     await body({ ...vendor, installs, awaitRuns });
   } finally {
