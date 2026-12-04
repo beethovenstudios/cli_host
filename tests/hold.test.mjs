@@ -40,7 +40,7 @@ const keptUpdate = (facts) => {
 const all = (...edits) => (facts) => { for (const edit of edits) edit(facts); };
 
 /**
- * An engine with @p options.vendor (default hosted_echo_shared) loaded on facts edited by @p options.edit; @p body gets the rig:
+ * An engine with @p options.vendor (default hosted_echo_shared) loaded on facts edited by @p options.edit (@p options.ownProcess: a process of its own, for a rig made while another is in use); @p body gets the rig:
  * `post(text, extra)` a call (the post's promise, with `.asked`, `.deltas` and `.done`), `server(i)` the made-up server of the i-th
  * process of a call (waits for it), `run(i)` the i-th short command's child, `finishRun(printed, code)` ends the oldest short command
  * still running (and answers once its end was told to the plugin), `runs`/`servers`/`started` what was spawned, `installs` the
@@ -48,8 +48,8 @@ const all = (...edits) => (facts) => { for (const edit of edits) edit(facts); };
  * plugin's topic, `peak()` the most processes alive at once.
  */
 async function withHold(options, body) {
-  const { vendor: name = "hosted_echo_shared", edit, settings, librarySettings, programs, pinPrograms } = options;
-  const vendor = await loadVendor(name, { edit, settings, librarySettings, programs, pinPrograms });
+  const { vendor: name = "hosted_echo_shared", edit, settings, librarySettings, programs, pinPrograms, ownProcess } = options;
+  const vendor = await loadVendor(name, { edit, settings, librarySettings, programs, pinPrograms, ownProcess });
   const { engine } = vendor;
   const started = [];
   const runs = [];
@@ -365,7 +365,7 @@ test("CliHostHold.AReloadNeverStartsAProcessBesideOneWhoseExitIsStillUnread", ()
 // again. The run mode loads one plugin in an engine: the two plugins are two engines, each with its own library.
 test("CliHostHold.AReloadForgetsOnlyTheMarkOfThePluginItProbes", () =>
   withHold({}, async (shared) => {
-    await withHold({ vendor: "hosted_echo" }, async (echo) => {
+    await withHold({ vendor: "hosted_echo", ownProcess: true }, async (echo) => {
       const sharedProcess = await breakTheFirstProcess(shared);
       const echoCall = echo.post("two", { model: "small" });
       const echoProcess = await echo.server(0);

@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { existsSync } from "node:fs";
+import { after } from "node:test";
 import { delimiter, dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -23,3 +24,16 @@ const helper = await import(pathToFileURL(join(dirname(found), "plugin_run", "pl
 
 /** An engine of the installed Beethoven in run mode, as the helper's beethoven() makes one. */
 export const beethoven = (options = {}) => helper.beethoven({ program: found, ...options });
+
+/** The file's one engine process, made on the first case that asks for an engine. */
+let fileEngine = null;
+
+/** An engine for one case, over the file's shared engine process (reset between cases). The case ends it with stop(); a case that
+ *  needs two engines at once starts the second with beethoven(). */
+export const caseEngine = () => {
+  fileEngine ??= helper.engineProcess({ program: found });
+  return fileEngine.caseEngine();
+};
+
+// This module is for test files only: each file's process quits when the file ends.
+after(() => fileEngine?.quit());

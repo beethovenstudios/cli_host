@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { beethoven } from "./beethoven.mjs";
+import { beethoven, caseEngine } from "./beethoven.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -30,10 +30,11 @@ export function provenFacts(name, edit = () => {}) {
 /**
  * An engine with the library and the vendor fixture @p name loaded, as the rig loaded them: every mode of the vendor's
  * facts proven, its program found at /ram/bin/<program>. @p options.settings is the user's overlay, @p options.edit
- * changes the facts before they are loaded. Answers the engine and what the load answered.
+ * changes the facts before they are loaded. @p options.ownProcess: the engine runs in a process of its own (a case that holds a
+ * second engine while the first is in use), which the case stops with the engine. Answers the engine and what the load answered.
  */
 export async function loadVendor(name = "hosted_echo_shared", options = {}) {
-  const engine = await beethoven();
+  const engine = options.ownProcess ? await beethoven() : await caseEngine();
   try {
     // The serve exits the library reaches: a key it opens for its process is opened with a stage folder of its own.
     engine.onExit("serve", (frame) => {

@@ -18,7 +18,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { fixture, libraryFile, loadVendor, productFolder, server, turn } from "./cli_server.mjs";
-import { beethoven } from "./beethoven.mjs";
+import { caseEngine } from "./beethoven.mjs";
 
 const HOST = "hosted_echo_host";
 const SHARED = "hosted_echo_shared";
@@ -1346,7 +1346,7 @@ const mixedRequest = () => sessionRequest(["read_file", { name: "done" }, { name
 async function withProduct(id, body) {
   const folder = productFolder(id);
   const manifest = JSON.parse(readFileSync(join(folder, "plugin.json"), "utf8"));
-  const engine = await beethoven();
+  const engine = await caseEngine();
   try {
     engine.onExit("serve", (frame) => (frame.op === "open_key" ? { ok: true, stage_root: `/ram/served/${frame.key}/project`, working_dir: "", server_name: "bvn", served: [] } : {}));
     const programs = {};

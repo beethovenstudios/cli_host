@@ -41,7 +41,7 @@ const keyedRoute = (name, key, address = ADDRESS_ONE) => ({
  * An engine with the vendor @p name loaded; @p body gets the rig: `send(text, route)` posts a call (the post's promise, with
  * `.asked`), `process(i)` the made-up server of the i-th process (waits for it), `child(i)` its scripted child, `started` every
  * child the plugin spawned, `spawns()` how many, `peak()` the most alive at once, `killed(i)` waits for the kill of process i,
- * `settle()` a barrier on the plugin's lane. @p options: settings (the library's), edit (the facts).
+ * `settle()` a barrier on the plugin's lane. @p options: settings (the library's), edit (the facts), ownProcess (a process of its own, for a rig made while another is in use).
  */
 async function withTable(name, options, body) {
   // The process is no host of subagents here: a call whose fixed field differs waits for a renewal instead of being carried on the
@@ -50,7 +50,7 @@ async function withTable(name, options, body) {
     if (facts.process && Array.isArray(facts.process.carries)) facts.process.carries = facts.process.carries.filter((one) => one !== "subagents");
     if (options.edit) options.edit(facts);
   };
-  const vendor = await loadVendor(name, { edit, librarySettings: options.settings && { cli_host: options.settings } });
+  const vendor = await loadVendor(name, { edit, librarySettings: options.settings && { cli_host: options.settings }, ownProcess: options.ownProcess });
   const { engine } = vendor;
   const started = [];
   let peak = 0;
@@ -905,7 +905,7 @@ test("CliHostTable.AHungProcessOfOnePluginNeverRefusesACallOfAnother", () =>
     proc.child.ignoreKill = true;
     await echo.serve(proc, first, "KEY-A", 1);
     await echo.killed(0);
-    await withTable(SHARED, {}, async (shared) => {
+    await withTable(SHARED, { ownProcess: true }, async (shared) => {
       const other = shared.send("OTHER-PLUGIN", routeOf("route_shared"));
       const server = await shared.process(0);
       await shared.serve(server, other, "OTHER-PLUGIN", 1);
