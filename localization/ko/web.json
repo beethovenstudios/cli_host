@@ -35,6 +35,11 @@
         "web_cli_host__auto_update": "CLI 업데이트",
         "web_cli_host__auto_update_help": "이 플러그인이 실행하는 CLI를 업데이트할지 여부: 매번 묻기, 항상, 안 함.",
         "web_cli_host__update_every_h": "업데이트 간격(시간)",
-        "web_cli_host__update_every_h_help": "새 CLI를 확인하는 간격의 시간 수(1~720)."
+        "web_cli_host__update_every_h_help": "새 CLI를 확인하는 간격의 시간 수(1~720).",
+        "web_cli_host__plan_lapsed_call_fmt": "{plan} 요금제가 {day}에 만료되었습니다(호출이 알려 줌)",
+        "web_cli_host__plan_lapsed_status_fmt": "{plan} 요금제가 {day}에 만료되었습니다(상태가 알려 줌)",
+        "web_cli_host__plan_lapsed_call_no_day_fmt": "{plan} 요금제가 만료되었습니다(호출이 알려 줌)",
+        "web_cli_host__plan_lapsed_status_no_day_fmt": "{plan} 요금제가 만료되었습니다(상태가 알려 줌)",
+        "web_cli_host__update_major_fmt": "설치된 버전 {installed}은(는) 이 플러그인이 기록된 {recorded}과(와) 주 버전이 다릅니다. 동작이 다를 수 있습니다."
     }
 }

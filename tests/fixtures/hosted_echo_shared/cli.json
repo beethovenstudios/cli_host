@@ -8,7 +8,7 @@
   "list_models_args": [],
   "usage_args": [],
   "install": { "windows_ps_url": "https://example.invalid/install.ps1", "posix_sh_cmd": "echo install" },
-  "notice": "Echo Shared answers with what it was sent.",
+  "notice": true,
   "route_address": { "api_style": "chat_completions", "path": "/chat/completions" },
   "kept_folder": true,
   "models": [{ "id": "small", "on": true }, { "id": "large", "on": true }],

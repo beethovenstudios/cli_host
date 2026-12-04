@@ -9,7 +9,8 @@ import assert from "node:assert/strict";
 
 import { loadVendor, server, turn } from "./cli_server.mjs";
 
-const FACTS_NOTICE = "Echo Shared answers with what it was sent.";
+/** The facts' own notice as the account answers it: the key of the plugin's pack. */
+const FACTS_NOTICE = { key: "web_hosted_echo_shared__notice" };
 
 /** Edits the facts so the plugin names a version command and records @p recorded; the status, usage and list commands are none. */
 const withVersionCommand = (recorded) => (facts) => {
@@ -74,15 +75,16 @@ test("CliHostUpdate.AnInstalledMajorBeyondTheRecordedOneIsTheAccountsNotice", as
   await withVendor(withVersionCommand("1.4.0"), async ({ engine }) => {
     await routesWithVersion(engine, "shared_cli 2.0.1");
     const shown = await status(engine);
-    assert.ok(shown.notice.includes("2.0.1"), `the notice does not name the installed version: ${shown.notice}`);
-    assert.ok(shown.notice.includes("1.4.0"), `the notice does not name the recorded version: ${shown.notice}`);
-    assert.ok(shown.notice.includes(FACTS_NOTICE), `the facts' own notice was replaced: ${shown.notice}`);
+    assert.deepEqual(shown.notice, [
+      FACTS_NOTICE,
+      { key: "web_cli_host__update_major_fmt", fill: { installed: "2.0.1", recorded: "1.4.0" } },
+    ]);
   });
   await withVendor(withVersionCommand("1.4.0"), async ({ engine }) => {
     await routesWithVersion(engine, "shared_cli 1.9.3");
     const shown = await status(engine);
     assert.equal(shown.version, "1.9.3");
-    assert.equal(shown.notice, FACTS_NOTICE, "a version of the recorded major changed the notice");
+    assert.deepEqual(shown.notice, [FACTS_NOTICE], "a version of the recorded major changed the notice");
   });
 });
 

@@ -35,6 +35,11 @@
         "web_cli_host__auto_update": "更新 CLI",
         "web_cli_host__auto_update_help": "此插件是否更新其运行的 CLI:每次询问、始终更新或从不更新。",
         "web_cli_host__update_every_h": "更新间隔(小时)",
-        "web_cli_host__update_every_h_help": "两次检查更新版 CLI 之间相隔的小时数(1 到 720)。"
+        "web_cli_host__update_every_h_help": "两次检查更新版 CLI 之间相隔的小时数(1 到 720)。",
+        "web_cli_host__plan_lapsed_call_fmt": "套餐 {plan} 已于 {day} 失效（由一次调用报告）",
+        "web_cli_host__plan_lapsed_status_fmt": "套餐 {plan} 已于 {day} 失效（由其状态报告）",
+        "web_cli_host__plan_lapsed_call_no_day_fmt": "套餐 {plan} 已失效（由一次调用报告）",
+        "web_cli_host__plan_lapsed_status_no_day_fmt": "套餐 {plan} 已失效（由其状态报告）",
+        "web_cli_host__update_major_fmt": "已安装的版本 {installed} 与此插件记录时的版本 {recorded} 主版本不同；其行为可能有所不同。"
     }
 }

@@ -14,7 +14,7 @@
   ],
   "list_models_args": [],
   "usage_args": [],
-  "notice": "",
+  "notice": true,
   "modes": {
     "text": {
       "process": "once",

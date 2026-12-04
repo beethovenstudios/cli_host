@@ -2,7 +2,7 @@
   "contract": 1,
   "display_name": "Product ACP",
   "binary": "acp_cli",
-  "notice": "",
+  "notice": true,
   "login_args": [],
   "status_args": [],
   "list_models_args": [],

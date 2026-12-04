@@ -35,6 +35,11 @@
         "web_cli_host__auto_update": "Update the CLIs",
         "web_cli_host__auto_update_help": "Whether the CLIs this plugin runs are updated by it: ask each time, always, or never.",
         "web_cli_host__update_every_h": "Hours between updates",
-        "web_cli_host__update_every_h_help": "How many hours pass between two checks for a newer CLI (1 to 720)."
+        "web_cli_host__update_every_h_help": "How many hours pass between two checks for a newer CLI (1 to 720).",
+        "web_cli_host__plan_lapsed_call_fmt": "Plan {plan} lapsed on {day} (a call said so)",
+        "web_cli_host__plan_lapsed_status_fmt": "Plan {plan} lapsed on {day} (its status said so)",
+        "web_cli_host__plan_lapsed_call_no_day_fmt": "Plan {plan} lapsed (a call said so)",
+        "web_cli_host__plan_lapsed_status_no_day_fmt": "Plan {plan} lapsed (its status said so)",
+        "web_cli_host__update_major_fmt": "Installed version {installed} is a different major version from {recorded}, the one this plugin was recorded on; its behaviour may differ."
     }
 }

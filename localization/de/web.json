@@ -35,6 +35,11 @@
         "web_cli_host__auto_update": "CLIs aktualisieren",
         "web_cli_host__auto_update_help": "Ob dieses Plugin die CLIs, die es startet, aktualisiert: jedes Mal fragen, immer oder nie.",
         "web_cli_host__update_every_h": "Stunden zwischen Updates",
-        "web_cli_host__update_every_h_help": "Wie viele Stunden zwischen zwei Prüfungen auf eine neuere CLI liegen (1 bis 720)."
+        "web_cli_host__update_every_h_help": "Wie viele Stunden zwischen zwei Prüfungen auf eine neuere CLI liegen (1 bis 720).",
+        "web_cli_host__plan_lapsed_call_fmt": "Tarif {plan} ist am {day} ausgelaufen (ein Aufruf meldete es)",
+        "web_cli_host__plan_lapsed_status_fmt": "Tarif {plan} ist am {day} ausgelaufen (sein Status meldete es)",
+        "web_cli_host__plan_lapsed_call_no_day_fmt": "Tarif {plan} ist ausgelaufen (ein Aufruf meldete es)",
+        "web_cli_host__plan_lapsed_status_no_day_fmt": "Tarif {plan} ist ausgelaufen (sein Status meldete es)",
+        "web_cli_host__update_major_fmt": "Die installierte Version {installed} hat eine andere Hauptversion als {recorded}, auf der dieses Plugin aufgezeichnet wurde; sein Verhalten kann abweichen."
     }
 }

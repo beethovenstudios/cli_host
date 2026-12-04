@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { loadVendor, fixture } from "./cli_server.mjs";
+import { loadVendor, fixture, libraryFile } from "./cli_server.mjs";
 
 const VENDORS = ["hosted_echo", "hosted_echo_host", "hosted_echo_loopback", "hosted_echo_model", "hosted_echo_multi",
                  "hosted_echo_shared", "hosted_scripted", "hosted_ship"];
@@ -163,8 +163,18 @@ test("CliHostFixtures.EveryVendorsFactsNameItsAccountsCommands", () => {
     assert.equal(typeof facts.display_name, "string", id);
     for (const args of ["status_args", "login_args", "list_models_args", "usage_args"]) assert.ok(Array.isArray(facts[args]), `${id} ${args}`);
     assert.ok("windows_ps_url" in facts.install && "posix_sh_cmd" in facts.install, id);
-    assert.equal(typeof facts.notice, "string", id);
+    assert.equal(facts.notice, true, `${id}: the notice is a key of the plugin's pack, which the facts say it has with true`);
     assert.equal("route_address" in facts, id === "hosted_echo_shared" || id === "hosted_echo_host", id);
+  }
+});
+
+// The library's own sentences are keys of its pack, one for each sentence in each of its ten languages.
+test("CliHostFixtures.EveryLanguageOfTheLibraryHoldsItsFiveKeys", () => {
+  const KEYS = ["plan_lapsed_call_fmt", "plan_lapsed_status_fmt", "plan_lapsed_call_no_day_fmt", "plan_lapsed_status_no_day_fmt",
+                "update_major_fmt"];
+  for (const language of ["de", "en", "es", "fr", "it", "ja", "ko", "pt", "ru", "zh"]) {
+    const pack = JSON.parse(libraryFile(`localization/${language}/web.json`)).web;
+    for (const key of KEYS) assert.equal(typeof pack[`web_cli_host__${key}`], "string", `${language} lacks web_cli_host__${key}`);
   }
 });
 

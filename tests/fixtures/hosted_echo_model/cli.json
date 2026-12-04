@@ -24,7 +24,7 @@
     "models"
   ],
   "usage_args": [],
-  "notice": "",
+  "notice": true,
   "models": [
     { "id": "small", "on": true },
     { "id": "large", "name": "echo-large", "on": true }

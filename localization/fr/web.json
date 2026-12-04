@@ -35,6 +35,11 @@
         "web_cli_host__auto_update": "Mettre à jour les CLI",
         "web_cli_host__auto_update_help": "Si ce plugin met à jour les CLI qu'il lance : demander à chaque fois, toujours ou jamais.",
         "web_cli_host__update_every_h": "Heures entre les mises à jour",
-        "web_cli_host__update_every_h_help": "Nombre d'heures entre deux vérifications d'une CLI plus récente (1 à 720)."
+        "web_cli_host__update_every_h_help": "Nombre d'heures entre deux vérifications d'une CLI plus récente (1 à 720).",
+        "web_cli_host__plan_lapsed_call_fmt": "Le forfait {plan} a expiré le {day} (un appel l'a signalé)",
+        "web_cli_host__plan_lapsed_status_fmt": "Le forfait {plan} a expiré le {day} (son état l'a signalé)",
+        "web_cli_host__plan_lapsed_call_no_day_fmt": "Le forfait {plan} a expiré (un appel l'a signalé)",
+        "web_cli_host__plan_lapsed_status_no_day_fmt": "Le forfait {plan} a expiré (son état l'a signalé)",
+        "web_cli_host__update_major_fmt": "La version installée {installed} a une version majeure différente de {recorded}, celle sur laquelle ce plugin a été enregistré ; son comportement peut différer."
     }
 }

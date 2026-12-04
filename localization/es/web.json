@@ -35,6 +35,11 @@
         "web_cli_host__auto_update": "Actualizar las CLI",
         "web_cli_host__auto_update_help": "Si este plugin actualiza las CLI que ejecuta: preguntar cada vez, siempre o nunca.",
         "web_cli_host__update_every_h": "Horas entre actualizaciones",
-        "web_cli_host__update_every_h_help": "Cuántas horas pasan entre dos comprobaciones de una CLI más nueva (1 a 720)."
+        "web_cli_host__update_every_h_help": "Cuántas horas pasan entre dos comprobaciones de una CLI más nueva (1 a 720).",
+        "web_cli_host__plan_lapsed_call_fmt": "El plan {plan} caducó el {day} (lo indicó una llamada)",
+        "web_cli_host__plan_lapsed_status_fmt": "El plan {plan} caducó el {day} (lo indicó su estado)",
+        "web_cli_host__plan_lapsed_call_no_day_fmt": "El plan {plan} caducó (lo indicó una llamada)",
+        "web_cli_host__plan_lapsed_status_no_day_fmt": "El plan {plan} caducó (lo indicó su estado)",
+        "web_cli_host__update_major_fmt": "La versión instalada {installed} tiene una versión principal distinta de {recorded}, con la que se registró este complemento; su comportamiento puede variar."
     }
 }

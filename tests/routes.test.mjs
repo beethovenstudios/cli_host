@@ -970,6 +970,14 @@ test("CliHostRoutes.TheImportTargetJoinsTheAddressAndThePath", () =>
     }
   }));
 
+// The import target names the model of the entry, so the import writes it without reading the entry's setting.
+test("CliHostRoutes.TheImportTargetNamesTheModelOfTheEntry", () =>
+  withRig("hosted_echo_shared", { settings: routesSetting(entry("far", "large", FAR, KEY_ENV)) }, async ({ engine }) => {
+    const target = await importTarget(engine, "far");
+    assert.ok(target.api_style, target.reason);
+    assert.equal(target.model, "large");
+  }));
+
 const effortEntry = () => ({ ...entry("far", "small", FAR, KEY_ENV), effort: "high" });
 
 // The import target keeps the entry's effort for a style that sends one, and drops it for a style that sends none.
@@ -1358,13 +1366,132 @@ test("CliHostRoutes.TheStatusCommandKeepsTheNamesTheFactsKeep", () =>
     assert.ok(child.envKeep.includes("ECHO_TOKEN"), `the status command dropped the names the facts keep from the scrub: ${JSON.stringify(child.envKeep)}`);
   }));
 
-// The account's status notice names the lapse: the plan by its name and the day it was first recorded.
+// The account's status notice is a list of key parts: the vendor's own, then one for the lapse naming the plan by its name and the
+// day it was first recorded, under the key of what recorded it.
 test("CliHostRoutes.TheAccountStatusNoticeNamesALapse", () =>
   withRig("hosted_echo", { edit: plannedUnchecked }, async ({ engine }) => {
     seedLapses(engine, "gold");
     const notice = (await engine.ask("account", "status", { wait_ms: 5000 })).body.notice;
-    assert.ok(notice.includes("Gold"), `the notice does not name the plan: ${notice}`);
-    assert.ok(notice.includes("2025-10-20"), `the notice does not name the day: ${notice}`);
+    assert.deepEqual(notice, [
+      { key: "web_hosted_echo__notice" },
+      { key: "web_cli_host__plan_lapsed_call_fmt", fill: { plan: "Gold", day: "2025-10-20" } },
+    ]);
+  }));
+
+// A lapse with no known day is its own key, which names no day.
+test("CliHostRoutes.ALapseWithNoKnownDayIsItsOwnNoticeKey", () =>
+  withRig("hosted_echo", { edit: plannedUnchecked }, async ({ engine }) => {
+    engine.stateSeed("hosted_echo", "plans", { lapsed: { gold: { since_ms: 0, by: "status", words: "" } } });
+    const notice = (await engine.ask("account", "status", { wait_ms: 5000 })).body.notice;
+    assert.deepEqual(notice, [
+      { key: "web_hosted_echo__notice" },
+      { key: "web_cli_host__plan_lapsed_status_no_day_fmt", fill: { plan: "Gold" } },
+    ]);
+  }));
+
+// ---- what the account's status says of its name, its notice and its state ----------------------------------------------------
+
+// The display name is the key of the plugin's pack; the notice has the vendor's own key when its facts say it has one, and no
+// lapse part when none lapsed.
+test("CliHostRoutes.TheStatusAnswersItsNameAndItsNoticeAsKeys", () =>
+  withRig("hosted_echo", { edit: noStatus }, async ({ engine }) => {
+    const status = (await engine.ask("account", "status", {})).body;
+    assert.equal(status.display_name, "web_hosted_echo__display_name");
+    assert.deepEqual(status.notice, [{ key: "web_hosted_echo__notice" }]);
+  }));
+
+// A vendor whose facts say no notice has no vendor part.
+test("CliHostRoutes.AVendorWithNoNoticeAnswersNoNoticePart", () =>
+  withRig("hosted_echo", { edit: edits(noStatus, (facts) => { facts.notice = false; }) }, async ({ engine }) => {
+    const status = (await engine.ask("account", "status", {})).body;
+    assert.deepEqual(status.notice, []);
+  }));
+
+/** The state the account's status answers now. */
+const stateOf = async (engine) => (await engine.ask("account", "status", {})).body.state;
+
+// The state is unchecked until a routes ask read the login, and then the verdict that ask came to.
+test("CliHostRoutes.TheStatusStateIsUncheckedBeforeAnyRoutesAsk", () =>
+  withRig("hosted_echo", {}, async ({ engine }) => {
+    assert.equal(await stateOf(engine), "unchecked");
+  }));
+
+for (const [name, printed, state] of [
+  ["Ready", SUBSCRIBED, "ready"],
+  ["LoggedOut", LOGGED_OUT, "logged_out"],
+  ["NotSubscription", API_KEY, "not_subscription"],
+]) {
+  test(`CliHostRoutes.TheStatusStateIs${name}AfterTheRoutesAskReadTheLogin`, () =>
+    withRig("hosted_echo", {}, async ({ engine }) => {
+      await routesWithStatus(engine, printed);
+      assert.equal(await stateOf(engine), state);
+    }));
+}
+
+test("CliHostRoutes.TheStatusStateIsNotInstalledWhenTheProgramIsNowhere", () =>
+  withRig("hosted_echo", { programs: {} }, async ({ engine }) => {
+    await routesOf(engine);
+    assert.equal(await stateOf(engine), "not_installed");
+  }));
+
+test("CliHostRoutes.TheStatusStateIsProgramMovedWhenTheProgramIsNotTheOnePinned", () =>
+  withRig("hosted_echo", { pinnedPrograms: { echo_cli: "/elsewhere/not_the_program" } }, async ({ engine }) => {
+    await routesOf(engine);
+    assert.equal(await stateOf(engine), "program_moved");
+  }));
+
+test("CliHostRoutes.TheStatusStateIsNoModeWhenNoModeIsProven", () =>
+  withRig("hosted_echo", { edit: (facts) => { for (const mode of Object.values(facts.modes)) mode.served = "unproven"; } }, async ({ engine }) => {
+    await routesOf(engine);
+    assert.equal(await stateOf(engine), "no_mode");
+  }));
+
+// ---- what a route says of its setting, its declined setting and its label ----------------------------------------------------
+
+// An entry of the routes list says the setting that holds it, an empty label, and no notice of its own; a route made from a model
+// names no setting, and every route answers an empty label.
+test("CliHostRoutes.AnEntryOfTheRoutesListDeclaresItsSetting", () =>
+  withRig("hosted_echo", { settings: routesSetting(entry("mine", "large")), edit: noStatus }, async ({ engine }) => {
+    const routes = await routesOf(engine);
+    const mine = named(routes, "mine");
+    assert.ok(mine, keysOf(routes));
+    assert.equal(mine.setting, "routes");
+    const made = keyed(routes, "plugin:hosted_echo/small");
+    assert.ok(made, keysOf(routes));
+    assert.ok(!("setting" in made), `a route made from a model names a setting: ${made.setting}`);
+    for (const one of routes) {
+      assert.equal(one.label, "", `${one.key} answers a label`);
+      assert.ok(!("notice" in one), `${one.key} still answers a notice`);
+    }
+  }));
+
+// A declined setting is answered only by an entry that offers the import, and only by a vendor whose settings hold that list.
+test("CliHostRoutes.AnEntryThatOffersTheImportDeclaresWhereDeclinedImportsAreKept", () =>
+  withRig("hosted_echo_shared", {
+    settings: routesSetting(entry("far-pass", "small", FAR, KEY_ENV), standIn(entry("far-stand", "large", FAR, KEY_ENV)), entry("near", "small")),
+    edit: noStatus,
+  }, async ({ engine }) => {
+    const routes = await routesOf(engine);
+    const pass = named(routes, "far-pass");
+    assert.ok(pass, keysOf(routes));
+    assert.equal(pass.offers_import, true);
+    assert.equal(pass.declined_setting, "native_declined");
+    for (const register of ["far-stand", "near"]) {
+      const one = named(routes, register);
+      assert.ok(one, keysOf(routes));
+      assert.ok(!("declined_setting" in one), `${register} names a declined setting though it offers no import`);
+    }
+    for (const one of routes.filter((route) => !route.register.includes("far") && route.register !== "near")) {
+      assert.ok(!("declined_setting" in one), `a route made from a model names a declined setting: ${one.key}`);
+    }
+  }));
+
+test("CliHostRoutes.AVendorWhoseSettingsHoldNoDeclinedListDeclaresNone", () =>
+  withRig("hosted_echo_host", { settings: routesSetting(entry("far-pass", "small", FAR, KEY_ENV)), edit: noStatus }, async ({ engine }) => {
+    const pass = named(await routesOf(engine), "far-pass");
+    assert.ok(pass);
+    assert.equal(pass.offers_import, true);
+    assert.ok(!("declined_setting" in pass), `a declined setting was named though the vendor holds none: ${pass.declined_setting}`);
   }));
 
 // An entry of the routes list with an address is never turned off by a plan, and ranks metered whatever the login is; an entry with

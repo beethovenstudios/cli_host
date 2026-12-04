@@ -175,13 +175,14 @@ test("CliHostSlice.AStatusAskIsAnsweredThroughTheRouteSource", () =>
     }
   }));
 
-// An account ask of the panel reaches the library through the vendor's account: its status names the vendor by its facts' display
+// An account ask of the panel reaches the library through the vendor's account: its status names the vendor by the keys of its display
 // name and notice, offers an install and a login, and no refresh (the facts name no model-list arguments).
 test("CliHostSlice.AnAccountAskReachesTheLibrary", () =>
   withVendor(async ({ engine }) => {
     const status = (await engine.ask("account", "status", {})).body;
-    assert.equal(status.display_name, "Echo Shared");
-    assert.equal(status.notice, "Echo Shared answers with what it was sent.");
+    assert.equal(status.display_name, "web_hosted_echo_shared__display_name");
+    assert.deepEqual(status.notice, [{ key: "web_hosted_echo_shared__notice" }]);
+    assert.equal(status.state, "unchecked", "the state was not unchecked before any routes ask");
     assert.equal(status.install, true, "the account offers no install though its translator gives a command");
     assert.equal(status.login, true, "the account offers no login though its facts name login arguments");
     assert.equal(status.refresh, false, "the account offers a refresh though its facts name no model-list arguments");

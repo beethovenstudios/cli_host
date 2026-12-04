@@ -8,7 +8,7 @@
   "list_models_args": [],
   "usage_args": [],
   "install": { "windows_ps_url": "https://example.invalid/install.ps1", "posix_sh_cmd": "echo install" },
-  "notice": "",
+  "notice": true,
   "route_address": { "api_style": "chat_completions", "path": "/chat/completions" },
   "models": [{ "id": "small", "on": true }, { "id": "large", "on": true }],
   "effort": { "word": "effort", "values": ["low", "high"], "note": "Two levels." },
