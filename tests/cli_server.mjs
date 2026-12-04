@@ -161,29 +161,3 @@ export function productFolder(id) {
 export function vendorFacts(id) {
   return JSON.parse(readFileSync(join(productFolder(id), "cli.json"), "utf8"));
 }
-
-/**
- * Answers the host calls a script makes in the plugin's module world (the run's `module_op` exit) as a double of the host: the
- * facts file, the clock, a folder, timers and a process start, with `case.started` and `case.timer` telling what it has seen.
- * Answers what it has seen: { started, timer } (the processes started, the last timer's name).
- */
-export function hostDouble(engine) {
-  const seen = { started: 0, timer: "" };
-  const ok = (result = {}) => ({ ok: true, result, error_token: "" });
-  engine.onExit("module_op", (frame) => {
-    const args = frame.args ?? {};
-    switch (frame.op) {
-      case "asset.read": return ok({ text: JSON.stringify({ binary: "fake", modes: { server: {} } }) });
-      case "clock.now": return ok({ ms: 0 });
-      case "folder.make": return ok({ folder: "folder-1", path: "folder-1" });
-      case "timer.set": seen.timer = args.id ?? ""; return ok();
-      case "process.start": seen.started += 1; return ok({ process: `process-${seen.started}` });
-      case "case.started": return ok({ count: seen.started });
-      case "case.timer": return ok({ id: seen.timer });
-      case "timer.cancel": case "event.publish": case "folder.remove": case "process.kill": case "process.write": case "turn.delta":
-        return ok();
-      default: return { ok: false, result: null, error_token: "unavailable" };
-    }
-  });
-  return seen;
-}

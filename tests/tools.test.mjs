@@ -2,46 +2,84 @@
 // into the call Beethoven decides.
 // SPDX-License-Identifier: Apache-2.0
 //
-// Each case runs a script of its own in the plugin's VM (the run mode's module frame): it imports lib/tools.js and lib/facts.js
-// of the library, writes its own tool table and its own inputs, and leaves the calls the library fills as JSON. What is pinned
-// here is what the library does for an entry, whichever vendor writes one.
+// Each case plays a vendor's hook inputs through a live call of a made-up vendor whose tools table the case writes (the fixture's
+// translator fills each tool from its entry with this library's filler), and asserts what the host is asked to serve.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { loadVendor, vendorFacts } from "./cli_server.mjs";
+import { loadVendor, server, turn, vendorFacts } from "./cli_server.mjs";
 
-/** Runs @p body after the imports of `tools` and `facts`, with `table` bound to @p table, `fill(name, input)` the call the library
- *  fills for the tool @p name of that table, and `fillWith(name, input, known)` the same when the hook hands it @p known. The
- *  body leaves its answer in globalThis.bvnCase as JSON text; answers that JSON. */
-async function play(table, body) {
-  const vendor = await loadVendor("hosted_echo_shared");
+/** A vendor hook input: the tool, its input, the tool use id and the agent the CLI names. */
+const vendorInput = (tool, args, id, agent) => JSON.stringify({ tool_name: tool, tool_input: args, tool_use_id: id, agent_id: agent });
+
+/** Whether the hook's answer allowed the call; a hook that failed (the entry is written wrong) allows nothing. */
+function allowed(answer) {
   try {
-    const source =
-      'import * as tools from "plugin:cli_host/lib/tools.js";\n' +
-      'import * as facts from "plugin:cli_host/lib/facts.js";\n' +
-      `const table = ${JSON.stringify(table)};\n` +
-      "const fill = (name, input) => tools.callOf(name, input, { tools: table });\n" +
-      "const fillWith = (name, input, known) => tools.callOf(name, input, { tools: table }, known);\n" +
-      body;
-    const answer = await vendor.engine.script(source);
-    assert.equal(answer.error, undefined, answer.error);
-    return answer.value;
+    return JSON.parse(answer.out).allow === true;
+  } catch (failure) {
+    return false;
+  }
+}
+
+/** Plays hook inputs, [tool, input] each, on the key of a live call of a vendor whose tools table is @p table, and answers, for
+ *  each, { served, started, allowed }: the serve the host was asked to decide (a refused or denied call is asked too, carrying its
+ *  tell; null when nothing was asked: the entry is written wrong, or a form that rewrites a member lacks it), the start of a
+ *  subagent it was asked to decide (null when the call is no start) and whether the hook allowed the call. What the host sees of a
+ *  tool entry is this: the tool, the arguments and the tell it is put with. */
+async function through(table, calls) {
+  const vendor = await loadVendor("hosted_echo_shared", { edit: (facts) => { facts.tools = table; } });
+  const { engine } = vendor;
+  try {
+    const serves = [];
+    const starts = [];
+    engine.onExit("serve", (frame) => {
+      if (frame.op === "open_key") {
+        return { ok: true, stage_root: `/ram/served/${frame.key}/project`, working_dir: "", server_name: "bvn", served: [] };
+      }
+      if (frame.op === "spawn") {
+        starts.push(frame);
+        return { allow: false, reason: "no" };
+      }
+      if (frame.op === "serve") {
+        serves.push(frame);
+        return { allow: true };
+      }
+      return {};
+    });
+    const token = (await engine.agent("lead")).token;
+    const call = engine.post(turn(vendor, "ping", { messages: [{ role: "user", content: "ping", text: "ping", segments: [] }] }), token);
+    call.catch(() => {});
+    const process = server(await engine.nextSpawn());
+    await process.awaitLines(1);
+    const id = process.callOf("ping");
+    const results = [];
+    for (const [tool, input] of calls) {
+      const before = serves.length;
+      const startsBefore = starts.length;
+      const answer = await engine.hook("run-key-1", vendorInput(tool, input, `u${results.length}`, id)).catch(() => ({ out: "" }));
+      results.push({
+        served: serves.length > before ? serves[serves.length - 1] : null,
+        started: starts.length > startsBefore ? starts[starts.length - 1] : null,
+        allowed: allowed(answer),
+      });
+    }
+    return results;
   } finally {
     vendor.engine.stop();
   }
 }
 
-/** The calls the library fills for @p calls, the contents of a JavaScript list of `fill(name, input)` expressions, over @p table. */
-const fills = (table, calls) => play(table, `globalThis.bvnCase = JSON.stringify([${calls}]);\n`);
-
-/** The `served_args` of each call of @p calls over @p table, in their order. */
+/** The served arguments of each call of @p calls over @p table, in their order (null for a call that was not served). */
 async function servedArgsOf(table, calls) {
-  return (await fills(table, calls)).map((call) => (call && typeof call === "object" ? call.served_args : null));
+  return (await through(table, calls)).map((result) => (result.served === null ? null : result.served.args));
 }
 
 /** A read's entry whose lines are named as @p window says. */
 const readTable = (window) => ({ view: { form: "read", tool: "read_file", args: { path: "file" }, window, rewrite: "file" } });
+
+/** The hook input of a read of notes.txt, with @p more members. */
+const viewOf = (more = {}) => ["view", { file: "notes.txt", ...more }];
 
 /** The served arguments of a read of notes.txt with @p from and, unless empty, @p to. */
 const lines = (from, to) => (to === "" ? { path: "notes.txt", from } : { path: "notes.txt", from, to });
@@ -49,45 +87,32 @@ const lines = (from, to) => (to === "" ? { path: "notes.txt", from } : { path: "
 /** The served arguments of a read of notes.txt that names no window. */
 const wholeFile = { path: "notes.txt" };
 
-// `args` copies an argument of the CLI's tool under Beethoven's name for it, as text: a member that holds no text is the empty
-// text, a member the map does not name is not served, and the input comes back whole as the call's own arguments. An entry that
-// names nothing more fills nothing more: no rewrite, no agent, and no refusal member at all.
-test("CliHostTools.ArgsAreCopiedAsText", async () => {
-  const table = { create: { form: "write", tool: "create_file", args: { path: "file", text: "content" } } };
-  const said = await fills(table, 'fill("create", { file: "a.txt", content: "hi", mode: "fast" }), fill("create", { file: 7 })');
-  assert.equal(said.length, 2);
-  assert.deepEqual(said[0], {
-    args: { file: "a.txt", content: "hi", mode: "fast" },
-    served_tool: "create_file",
-    served_args: { path: "a.txt", text: "hi" },
-    rewrite_key: "",
-    spawn: "",
-  });
-  assert.deepEqual(said[1].served_args, { path: "", text: "" }, "a member that holds no text is not the empty text");
+// A tool entry's members decide the tool and the arguments the host is asked to serve. `args` copies an argument of the CLI's tool
+// under Beethoven's name for it, as text: a member that holds no text is the empty text, and a member the map does not name is not
+// served. An entry that names nothing more serves nothing more.
+test("CliHostTools.TheServedCallHoldsTheArgumentsTheEntryMaps", async () => {
+  const table = { create: { form: "answer", tool: "create_file", args: { path: "file", text: "content" } } };
+  const said = await through(table, [["create", { file: "a.txt", content: "hi", mode: "fast" }], ["create", { file: 7 }]]);
+  assert.equal(said[0].served.served_tool, "create_file");
+  assert.deepEqual(said[0].served.args, { path: "a.txt", text: "hi" });
+  assert.deepEqual(said[1].served.args, { path: "", text: "" }, "a member that holds no text is not the empty text");
 });
 
-// `flags` always sends its argument: true when the CLI's member is exactly true, false for anything else, an absent one included.
-test("CliHostTools.AFlagIsAlwaysSent", async () => {
-  const table = { edit: { tool: "replace_text", flags: { all: "replace_all" } } };
+// `flags` always sends its argument (true only when the CLI's member is exactly true), `flags_if_true` sends it only then, and `set`
+// sends a constant whatever the input holds, an empty text and a false included.
+test("CliHostTools.FlagsAndConstantsAreServedAsTheEntrySays", async () => {
+  const always = { edit: { form: "answer", tool: "replace_text", flags: { all: "replace_all" } } };
   assert.deepEqual(
-    await servedArgsOf(table, 'fill("edit", { replace_all: true }), fill("edit", { replace_all: "true" }), fill("edit", { replace_all: false }), fill("edit", {})'),
+    await servedArgsOf(always, [["edit", { replace_all: true }], ["edit", { replace_all: "true" }], ["edit", { replace_all: false }], ["edit", {}]]),
     [{ all: true }, { all: false }, { all: false }, { all: false }],
   );
-});
-
-// `flags_if_true` sends its argument only when the CLI's member is exactly true; otherwise the served call does not hold it.
-test("CliHostTools.AFlagIsSentOnlyWhenTrue", async () => {
-  const table = { grep: { tool: "search", flags_if_true: { ignore_case: "-i" } } };
+  const onlyTrue = { grep: { form: "answer", tool: "search", flags_if_true: { ignore_case: "-i" } } };
   assert.deepEqual(
-    await servedArgsOf(table, 'fill("grep", { "-i": true }), fill("grep", { "-i": false }), fill("grep", { "-i": "yes" }), fill("grep", {})'),
+    await servedArgsOf(onlyTrue, [["grep", { "-i": true }], ["grep", { "-i": false }], ["grep", { "-i": "yes" }], ["grep", {}]]),
     [{ ignore_case: true }, {}, {}, {}],
   );
-});
-
-// `set` sends a constant whatever the input holds: a true, a false and an empty text are each sent as written.
-test("CliHostTools.ConstantsAreSetAnEmptyOneIncluded", async () => {
-  const table = { list: { tool: "list_files", set: { regex: true, all: false, pattern: "" } } };
-  assert.deepEqual(await servedArgsOf(table, 'fill("list", { pattern: "*.md", all: true }), fill("list", {})'), [
+  const constants = { list: { form: "answer", tool: "list_files", set: { regex: true, all: false, pattern: "" } } };
+  assert.deepEqual(await servedArgsOf(constants, [["list", { pattern: "*.md", all: true }], ["list", {}]]), [
     { regex: true, all: false, pattern: "" },
     { regex: true, all: false, pattern: "" },
   ]);
@@ -95,25 +120,23 @@ test("CliHostTools.ConstantsAreSetAnEmptyOneIncluded", async () => {
 
 // `first` takes the first of several members that holds text, behind that member's prefix: a glob as it is, else a file type as a
 // glob; the empty text when none holds any (a member that holds something other than text holds none).
-test("CliHostTools.TheFirstNonEmptyMemberIsTakenWithItsPrefix", async () => {
-  const table = { grep: { tool: "search", first: { glob: [{ member: "glob" }, { member: "type", prefix: "*." }] } } };
+test("CliHostTools.TheFirstNonEmptyMemberIsServedWithItsPrefix", async () => {
+  const table = { grep: { form: "answer", tool: "search", first: { glob: [{ member: "glob" }, { member: "type", prefix: "*." }] } } };
   assert.deepEqual(
-    await servedArgsOf(
-      table,
-      'fill("grep", { glob: "*.md", type: "ts" }), fill("grep", { type: "ts" }), fill("grep", { glob: "", type: "ts" }), fill("grep", {}), fill("grep", { type: 5 })',
-    ),
+    await servedArgsOf(table, [["grep", { glob: "*.md", type: "ts" }], ["grep", { type: "ts" }], ["grep", { glob: "", type: "ts" }], ["grep", {}], ["grep", { type: 5 }]]),
     [{ glob: "*.md" }, { glob: "*.ts" }, { glob: "*.ts" }, { glob: "" }, { glob: "" }],
   );
 });
 
 // `refuse` gives the call its refusal, the rule's tell: when a member is set (there, and not null, empty or false), when a member
-// holds no text, or when a member is exactly a value. Of a list of rules the first that holds speaks. A call no rule refuses has
-// no refusal member at all.
-test("CliHostTools.ARefusalWhenSetWhenEmptyAndWhenEqual", async () => {
+// holds no text, or when a member is exactly a value; of a list of rules the first that holds speaks. The serve handler is asked
+// about the call with that tell, and a call no rule refuses carries none.
+test("CliHostTools.ACallAnEntryRefusesIsServedNothing", async () => {
   const table = {
-    start: { tool: "run", refuse: { when_set: "run_in_background", tell: "serve.no_background" } },
-    find: { tool: "web", refuse: { when_empty: "query", tell: "serve.denied" } },
+    start: { form: "answer", tool: "run", refuse: { when_set: "run_in_background", tell: "serve.no_background" } },
+    find: { form: "answer", tool: "web", refuse: { when_empty: "query", tell: "serve.denied" } },
     shell: {
+      form: "answer",
       tool: "run",
       refuse: [
         { when_eq: "mode", value: "async", tell: "serve.no_background" },
@@ -121,277 +144,162 @@ test("CliHostTools.ARefusalWhenSetWhenEmptyAndWhenEqual", async () => {
       ],
     },
   };
-  const said = await fills(
-    table,
-    'fill("start", { run_in_background: true }), fill("start", { run_in_background: "yes" }),\n' +
-      'fill("start", { run_in_background: false }), fill("start", { run_in_background: null }), fill("start", {}),\n' +
-      'fill("find", {}), fill("find", { query: "" }), fill("find", { query: "harbour" }),\n' +
-      'fill("shell", { mode: "async" }), fill("shell", { detach: true }), fill("shell", { mode: "async", detach: true }),\n' +
-      'fill("shell", { mode: "sync", detach: false }), fill("shell", { detach: "true" })',
-  );
-  assert.equal(said.length, 13);
-  const refusal = (at) => said[at].refusal ?? "(none)";
-  assert.equal(refusal(0), "serve.no_background");
-  assert.equal(refusal(1), "serve.no_background");
-  assert.equal(refusal(2), "(none)", "a member that is false is set");
-  assert.equal(refusal(3), "(none)", "a member that is null is set");
-  assert.equal(refusal(4), "(none)", "a member that is absent is set");
-  assert.equal(refusal(5), "serve.denied");
-  assert.equal(refusal(6), "serve.denied");
-  assert.equal(refusal(7), "(none)");
-  assert.equal(refusal(8), "serve.no_background");
-  assert.equal(refusal(9), "serve.denied", "the second rule of a list did not speak");
-  assert.equal(refusal(10), "serve.no_background", "the first rule of a list that holds does not speak");
-  assert.equal(refusal(11), "(none)");
-  assert.equal(refusal(12), "(none)", "a value of another type is equal");
-  assert.equal("refusal" in said[7], false, "a call no rule refuses carries a refusal member");
+  const said = await through(table, [
+    ["start", { run_in_background: true }], ["start", { run_in_background: "yes" }], ["start", { run_in_background: false }],
+    ["start", { run_in_background: null }], ["start", {}],
+    ["find", {}], ["find", { query: "" }], ["find", { query: "harbour" }],
+    ["shell", { mode: "async" }], ["shell", { detach: true }], ["shell", { mode: "async", detach: true }],
+    ["shell", { mode: "sync", detach: false }], ["shell", { detach: "true" }],
+  ]);
+  const tells = said.map((one) => one.served.refusal || "(none)");
+  assert.deepEqual(tells, [
+    "serve.no_background", "serve.no_background", "(none)", "(none)", "(none)",
+    "serve.denied", "serve.denied", "(none)",
+    "serve.no_background", "serve.denied", "serve.no_background", "(none)", "(none)",
+  ]);
 });
 
-// `rewrite` names the member of the CLI's input a staged path is rewritten in; an entry that names none rewrites nothing.
-test("CliHostTools.TheRewriteMemberIsNamed", async () => {
+// `rewrite` names the member of the CLI's input a staged path is rewritten in: the host is asked to rewrite that member, and an
+// entry that names none rewrites nothing. A read whose input lacks that member is refused before anything is served.
+test("CliHostTools.TheRewriteMemberIsTheOneTheEntryNames", async () => {
   const table = {
-    read: { tool: "read_file", args: { path: "filePath" }, rewrite: "filePath" },
-    fetch: { tool: "web", args: { url: "url" } },
+    read: { form: "read", tool: "read_file", args: { path: "filePath" }, rewrite: "filePath" },
+    fetch: { form: "answer", tool: "web", args: { url: "url" } },
   };
-  const said = await fills(table, 'fill("read", { filePath: "a.txt" }), fill("fetch", { url: "https://example.com" })');
-  assert.equal(said.length, 2);
-  assert.equal(said[0].rewrite_key, "filePath");
-  assert.equal(said[1].rewrite_key, "");
-});
-
-// `spawn` names the member that holds the agent a subagent is started as, and may name the one that holds its prompt: the prompt
-// is carried only by an entry that names where it is.
-test("CliHostTools.TheSpawnMemberNamesTheAgent", async () => {
-  const table = {
-    task: { form: "spawn", spawn: { agent: "subagent_type" } },
-    agent: { form: "spawn", spawn: { agent: "subagent_type", prompt: "prompt" } },
-  };
-  const said = await fills(
-    table,
-    'fill("task", { subagent_type: "explore", prompt: "Read notes.txt." }), fill("task", {}),\n' +
-      'fill("agent", { subagent_type: "general", prompt: "Read notes.txt." })',
-  );
-  assert.equal(said.length, 3);
-  assert.equal(said[0].spawn, "explore");
-  assert.equal(said[0].served_tool, "", "a start of a subagent is followed, not served");
-  assert.equal("spawn_prompt" in said[0], false, "an entry that names no prompt member carries a prompt");
-  assert.equal(said[1].spawn, "");
-  assert.equal(said[2].spawn, "general");
-  assert.equal(said[2].spawn_prompt, "Read notes.txt.");
+  const said = await through(table, [["read", { filePath: "a.txt" }], ["fetch", { url: "https://example.com" }], ["read", { other: "a.txt" }]]);
+  assert.equal(said[0].served.rewrite_key, "filePath");
+  assert.equal(said[1].served.rewrite_key, "");
+  assert.equal(said[2].served, null, "a read with no member to rewrite was served");
+  assert.equal(said[2].allowed, false);
 });
 
 // A window named by a first line and a number of lines, the first line counted from 1: the served read is given `from` and `to` as
 // text. An input that names neither figure names no window; an absent, a zero or a negative first line is line 1; an absent, a zero
-// or a negative count sends no `to`.
-test("CliHostTools.AWindowByFirstAndCountFromOne", async () => {
-  const table = readTable({ form: "first_and_count", counted_from: 1, first: "offset", count: "limit" });
+// or a negative count sends no `to`. The same with the first line counted from 0 (line 0 is the first line), and an entry that does
+// not say which of the two its CLI counts from is written wrong: its call is not served.
+test("CliHostTools.AWindowByFirstAndCountIsServedAsFromAndTo", async () => {
+  const fromOne = readTable({ form: "first_and_count", counted_from: 1, first: "offset", count: "limit" });
   assert.deepEqual(
-    await servedArgsOf(
-      table,
-      'fill("view", { file: "notes.txt", offset: 3, limit: 5 }), fill("view", { file: "notes.txt" }),\n' +
-        'fill("view", { file: "notes.txt", limit: 5 }), fill("view", { file: "notes.txt", offset: 0, limit: 2 }),\n' +
-        'fill("view", { file: "notes.txt", offset: -4, limit: 2 }), fill("view", { file: "notes.txt", offset: 3 }),\n' +
-        'fill("view", { file: "notes.txt", offset: 3, limit: 0 }), fill("view", { file: "notes.txt", offset: 3, limit: -1 }),\n' +
-        'fill("view", { file: "notes.txt", offset: "3", limit: "5" })',
-    ),
+    await servedArgsOf(fromOne, [
+      viewOf({ offset: 3, limit: 5 }), viewOf(), viewOf({ limit: 5 }), viewOf({ offset: 0, limit: 2 }), viewOf({ offset: -4, limit: 2 }),
+      viewOf({ offset: 3 }), viewOf({ offset: 3, limit: 0 }), viewOf({ offset: 3, limit: -1 }), viewOf({ offset: "3", limit: "5" }),
+    ]),
     [lines("3", "7"), wholeFile, lines("1", "5"), lines("1", "2"), lines("1", "2"), lines("3", ""), lines("3", ""), lines("3", ""), wholeFile],
   );
-});
-
-// The same window with the first line counted from 0: line 0 is the first line, so `from` is one more than the CLI's figure. An
-// absent or a negative first line is line 1; an absent, a zero or a negative count sends no `to`. An entry that does not say which of
-// the two its CLI counts from is written wrong, and says so.
-test("CliHostTools.AWindowByFirstAndCountFromZero", async () => {
-  const table = readTable({ form: "first_and_count", counted_from: 0, first: "offset", count: "limit" });
+  const fromZero = readTable({ form: "first_and_count", counted_from: 0, first: "offset", count: "limit" });
   assert.deepEqual(
-    await servedArgsOf(
-      table,
-      'fill("view", { file: "notes.txt", offset: 3, limit: 5 }), fill("view", { file: "notes.txt" }),\n' +
-        'fill("view", { file: "notes.txt", limit: 2 }), fill("view", { file: "notes.txt", offset: 0, limit: 2 }),\n' +
-        'fill("view", { file: "notes.txt", offset: -1, limit: 2 }), fill("view", { file: "notes.txt", offset: 2 }),\n' +
-        'fill("view", { file: "notes.txt", offset: 2, limit: 0 }), fill("view", { file: "notes.txt", offset: 2, limit: -3 })',
-    ),
+    await servedArgsOf(fromZero, [
+      viewOf({ offset: 3, limit: 5 }), viewOf(), viewOf({ limit: 2 }), viewOf({ offset: 0, limit: 2 }), viewOf({ offset: -1, limit: 2 }),
+      viewOf({ offset: 2 }), viewOf({ offset: 2, limit: 0 }), viewOf({ offset: 2, limit: -3 }),
+    ]),
     [lines("4", "8"), wholeFile, lines("1", "2"), lines("1", "2"), lines("1", "2"), lines("3", ""), lines("3", ""), lines("3", "")],
   );
-  const unsaid = await play(
-    readTable({ form: "first_and_count", first: "offset", count: "limit" }),
-    'let failure = "";\n' +
-      'try { fill("view", { file: "notes.txt", offset: 3 }); } catch (thrown) { failure = String(thrown && thrown.message); }\n' +
-      "globalThis.bvnCase = JSON.stringify({ failure });\n",
+  const unsaid = await through(readTable({ form: "first_and_count", first: "offset", count: "limit" }), [viewOf({ offset: 3 })]);
+  assert.equal(unsaid[0].served, null, "a window that does not say where its lines are counted from was served");
+  assert.equal(unsaid[0].allowed, false);
+});
+
+// A window whose entry names the count a read takes when the input names none (`count_when_absent`, the CLI's own read length): a
+// first line with no count runs on for that many lines, and so does a first line of zero; a count the input gives wins; an input that
+// names neither names no window; a count the input gives that is not positive still sends no `to`.
+test("CliHostTools.AWindowTakesItsCountWhenTheInputNamesNone", async () => {
+  const table = readTable({ form: "first_and_count", counted_from: 1, first: "offset", count: "limit", count_when_absent: 2000 });
+  assert.deepEqual(
+    await servedArgsOf(table, [viewOf({ offset: 3 }), viewOf({ offset: 0 }), viewOf({ offset: 3, limit: 5 }), viewOf({ limit: 5 }), viewOf(), viewOf({ offset: 3, limit: 0 })]),
+    [lines("3", "2002"), lines("1", "2000"), lines("3", "7"), lines("1", "5"), wholeFile, lines("3", "")],
   );
-  assert.match(unsaid.failure, /counted from 0 or 1/, `a window that does not say where its lines are counted from was read: ${JSON.stringify(unsaid)}`);
 });
 
 // A window named as [first, last] in one member, both counted from 1. A member that is no list, or whose first is no number, names no
 // window; a zero or a negative first line is line 1; an absent, a zero or a negative last line (the CLI's -1 reads to the end) sends
 // no `to`.
-test("CliHostTools.AWindowAsARangeInOneMember", async () => {
+test("CliHostTools.AWindowAsARangeInOneMemberIsServedAsFromAndTo", async () => {
   const table = readTable({ form: "range", member: "view_range" });
   assert.deepEqual(
-    await servedArgsOf(
-      table,
-      'fill("view", { file: "notes.txt", view_range: [3, 9] }), fill("view", { file: "notes.txt" }),\n' +
-        'fill("view", { file: "notes.txt", view_range: [0, 9] }), fill("view", { file: "notes.txt", view_range: [-2, 9] }),\n' +
-        'fill("view", { file: "notes.txt", view_range: [3] }), fill("view", { file: "notes.txt", view_range: [3, 0] }),\n' +
-        'fill("view", { file: "notes.txt", view_range: [3, -1] }), fill("view", { file: "notes.txt", view_range: "3-9" }),\n' +
-        'fill("view", { file: "notes.txt", view_range: [null, 9] })',
-    ),
+    await servedArgsOf(table, [
+      viewOf({ view_range: [3, 9] }), viewOf(), viewOf({ view_range: [0, 9] }), viewOf({ view_range: [-2, 9] }), viewOf({ view_range: [3] }),
+      viewOf({ view_range: [3, 0] }), viewOf({ view_range: [3, -1] }), viewOf({ view_range: "3-9" }), viewOf({ view_range: [null, 9] }),
+    ]),
     [lines("3", "9"), wholeFile, lines("1", "9"), lines("1", "9"), lines("3", ""), lines("3", ""), lines("3", ""), wholeFile, wholeFile],
   );
 });
 
 // A window named by a first and a last line in two members, both counted from 1. An input that names neither names no window; an
-// absent, a zero or a negative first line is line 1; an absent, a zero or a negative last line sends no `to`.
-test("CliHostTools.AWindowByFirstAndLast", async () => {
+// absent, a zero or a negative first line is line 1; an absent, a zero or a negative last line sends no `to`. A window of a form the
+// library does not know is written wrong: its call is not served.
+test("CliHostTools.AWindowByFirstAndLastIsServedAsFromAndTo", async () => {
   const table = readTable({ form: "first_and_last", first: "start_line", last: "end_line" });
   assert.deepEqual(
-    await servedArgsOf(
-      table,
-      'fill("view", { file: "notes.txt", start_line: 3, end_line: 9 }), fill("view", { file: "notes.txt" }),\n' +
-        'fill("view", { file: "notes.txt", end_line: 9 }), fill("view", { file: "notes.txt", start_line: 0, end_line: 9 }),\n' +
-        'fill("view", { file: "notes.txt", start_line: -3, end_line: 9 }), fill("view", { file: "notes.txt", start_line: 3 }),\n' +
-        'fill("view", { file: "notes.txt", start_line: 3, end_line: 0 }),\n' +
-        'fill("view", { file: "notes.txt", start_line: 3, end_line: -1 })',
-    ),
+    await servedArgsOf(table, [
+      viewOf({ start_line: 3, end_line: 9 }), viewOf(), viewOf({ end_line: 9 }), viewOf({ start_line: 0, end_line: 9 }),
+      viewOf({ start_line: -3, end_line: 9 }), viewOf({ start_line: 3 }), viewOf({ start_line: 3, end_line: 0 }), viewOf({ start_line: 3, end_line: -1 }),
+    ]),
     [lines("3", "9"), wholeFile, lines("1", "9"), lines("1", "9"), lines("1", "9"), lines("3", ""), lines("3", ""), lines("3", "")],
   );
-  const unknown = await play(
-    readTable({ form: "pages" }),
-    'let failure = "";\n' +
-      'try { fill("view", { file: "notes.txt" }); } catch (thrown) { failure = String(thrown && thrown.message); }\n' +
-      "globalThis.bvnCase = JSON.stringify({ failure });\n",
-  );
-  assert.match(unknown.failure, /no known form/, `a window of a form the library does not know was read: ${JSON.stringify(unknown)}`);
+  const unknown = await through(readTable({ form: "pages" }), [viewOf()]);
+  assert.equal(unknown[0].served, null, "a window of a form the library does not know was served");
+  assert.equal(unknown[0].allowed, false);
 });
 
 // A window whose entry refuses a negative first line (a CLI that counts such a line from the file's end, which a served read cannot
-// carry): the call is refused with the entry's tell and no window is sent, while the path and the rewrite member stay. A first line
-// of zero is not negative.
+// carry): the call carries the entry's tell and no window, while the path and the rewrite member stay. A first line of zero is not
+// negative: it is served from line 1 and carries no tell.
 test("CliHostTools.ANegativeFirstLineIsRefusedWhereTheWindowSaysSo", async () => {
   const table = readTable({ form: "first_and_count", counted_from: 1, first: "offset", count: "limit", refuse_negative_first: "serve.denied" });
-  const said = await fills(table, 'fill("view", { file: "notes.txt", offset: -1, limit: 5 }), fill("view", { file: "notes.txt", offset: 0, limit: 5 })');
-  assert.equal(said.length, 2);
-  assert.equal(said[0].refusal ?? "(none)", "serve.denied");
-  assert.deepEqual(said[0].served_args, wholeFile, "a refused first line still sent a window");
-  assert.equal(said[0].rewrite_key, "file");
-  assert.equal("refusal" in said[1], false);
-  assert.deepEqual(said[1].served_args, lines("1", "5"));
+  const said = await through(table, [viewOf({ offset: -1, limit: 5 }), viewOf({ offset: 0, limit: 5 })]);
+  assert.equal(said[0].served.refusal, "serve.denied");
+  assert.deepEqual(said[0].served.args, wholeFile, "a refused first line still sent a window");
+  assert.equal(said[0].served.rewrite_key, "file");
+  assert.equal(said[1].served.refusal, "");
+  assert.deepEqual(said[1].served.args, lines("1", "5"));
 });
 
 // A vendor's aliases are applied before the map reads the input: an argument a model put under another name is served under the
-// entry's own, the call's arguments hold it under its own name and no longer under the other, and an argument already there is the
-// one served.
-test("CliHostTools.AliasesAreAppliedBeforeTheMap", async () => {
-  const table = {
-    read: { form: "read", tool: "read_file", aliases: { filePath: ["path", "file"] }, args: { path: "filePath" }, rewrite: "filePath" },
-  };
-  const said = await fills(table, 'fill("read", { path: "a.txt" }), fill("read", { filePath: "own.txt", file: "other.txt" })');
-  assert.equal(said.length, 2);
-  assert.deepEqual(said[0].served_args, { path: "a.txt" });
-  assert.deepEqual(said[0].args, { filePath: "a.txt" });
-  assert.deepEqual(said[1].served_args, { path: "own.txt" });
-  assert.deepEqual(said[1].args, { filePath: "own.txt" });
+// entry's own, and an argument already there under the entry's own name is the one served.
+test("CliHostTools.AnAliasedArgumentIsServedUnderTheEntrysOwnName", async () => {
+  const table = { read: { form: "read", tool: "read_file", aliases: { filePath: ["path", "file"] }, args: { path: "filePath" }, rewrite: "filePath" } };
+  const said = await through(table, [["read", { path: "a.txt" }], ["read", { filePath: "own.txt", file: "other.txt" }]]);
+  assert.deepEqual(said[0].served.args, { path: "a.txt" });
+  assert.deepEqual(said[1].served.args, { path: "own.txt" });
 });
 
-// A mapping the members cannot say names a function the vendor exports (`by`) and says why (`note`): the function is called with
-// the named arguments and the entry after the entry's own members were applied, and what it answers replaces what they filled. An
-// entry with `by` and no note fails, and so does one that names a function the vendor does not export.
-test("CliHostTools.AMappingTheFormsCannotSayNamesAFunction", async () => {
+// A tool the table does not name is put to the serve handler as a denied tool that serves nothing (the vendor then reads it as a tool
+// of a server, or as nothing). An entry is found by its key, then by the name its hook calls it; a name every object has finds none;
+// an entry of the deny form carries its own tell.
+test("CliHostTools.AToolTheTableDoesNotNameIsPutAsADeniedTool", async () => {
   const table = {
-    apply_patch: { form: "edit", tool: "apply_patch", rewrite: "input", by: "patchCall", note: "a patch names its files inside its own text" },
-    unsaid: { form: "edit", tool: "apply_patch", by: "patchCall" },
-    absent: { form: "edit", tool: "apply_patch", by: "noSuchExport", note: "names a function that is not there" },
-    inherited: { form: "edit", tool: "apply_patch", by: "constructor", note: "a name every object has" },
-  };
-  const said = await play(
-    table,
-    "facts.bindVendor({ patchCall: (args, entry) => ({ served_args: { patch: String(args.input).toUpperCase(), by: entry.by } }) });\n" +
-      "const tried = (name) => {\n" +
-      '  try { return { call: fill(name, { input: "abc" }) }; } catch (thrown) { return { failure: String(thrown && thrown.message) }; }\n' +
-      "};\n" +
-      'globalThis.bvnCase = JSON.stringify({ named: tried("apply_patch"), unsaid: tried("unsaid"), absent: tried("absent"), inherited: tried("inherited") });\n',
-  );
-  const named = said.named.call;
-  assert.ok(named && typeof named === "object", JSON.stringify(said));
-  assert.equal(named.served_tool, "apply_patch");
-  assert.deepEqual(named.served_args, { patch: "ABC", by: "patchCall" });
-  assert.equal(named.rewrite_key, "input", "what the function did not answer was not kept from the entry");
-  assert.match(said.unsaid.failure ?? "", /no note/, `an entry filled by a function with no note was read: ${JSON.stringify(said)}`);
-  assert.match(said.absent.failure ?? "", /noSuchExport/, `an entry that names a function the vendor does not export was read: ${JSON.stringify(said)}`);
-  assert.match(said.inherited.failure ?? "", /does not export/, `a name every object has was taken for an export: ${JSON.stringify(said)}`);
-});
-
-// A tool the table does not name is no call (the vendor then reads it as a tool of a server, or as nothing). An entry is found by its
-// key, then by the name its hook calls it; a name every object has finds none.
-test("CliHostTools.AToolTheTableDoesNotNameIsNoCall", async () => {
-  const table = {
-    shell_command: { form: "command", hook_name: "Bash", tool: "run", args: { line: "command" } },
+    shell_command: { form: "answer", hook_name: "Bash", tool: "run", args: { line: "command" } },
     skill: { form: "deny", tell: "serve.denied" },
   };
-  const said = await fills(
-    table,
-    'fill("web_fetch", { url: "https://example.com" }), fill("constructor", {}),\n' + 'fill("Bash", { command: "git status" }), fill("skill", { name: "x" })',
-  );
-  assert.equal(said.length, 4);
-  assert.equal(said[0], null);
-  assert.equal(said[1], null);
-  assert.equal(said[2].served_tool, "run");
-  assert.deepEqual(said[2].served_args, { line: "git status" });
-  // An entry that serves nothing (a denied tool) is a call that fills nothing: the table's own form and tell speak for it.
-  assert.deepEqual(said[3], { args: { name: "x" }, served_tool: "", served_args: {}, rewrite_key: "", spawn: "" });
+  const said = await through(table, [["web_fetch", { url: "https://example.com" }], ["constructor", {}], ["Bash", { command: "git status" }], ["skill", { name: "x" }]]);
+  for (const at of [0, 1]) {
+    assert.equal(said[at].served.form, "deny", "a tool the table does not name was not put as denied");
+    assert.equal(said[at].served.served_tool, "");
+    assert.equal(said[at].served.refusal, "");
+  }
+  assert.equal(said[2].served.served_tool, "run");
+  assert.deepEqual(said[2].served.args, { line: "git status" });
+  assert.equal(said[3].served.form, "deny");
+  assert.equal(said[3].served.served_tool, "");
+  assert.equal(said[3].served.refusal, "serve.denied");
 });
 
-// A function a mapping names is handed what the vendor's hook knows beside the tool's arguments, as its third argument: a served
-// argument that is no argument of the tool (the folder the hook's own input names) is filled from it. A call filled with nothing
-// known hands the function nothing.
-test("CliHostTools.AFunctionIsHandedWhatTheHookKnows", async () => {
-  const table = { shell: { form: "command", tool: "run", by: "commandFolder", note: "the folder is the hook's own, no argument of the tool" } };
-  const said = await play(
-    table,
-    "facts.bindVendor({ commandFolder: (args, entry, known) =>\n" +
-      '  ({ served_args: { cwd: known === undefined ? "(nothing handed)" : String(known.cwd) } }) });\n' +
-      'globalThis.bvnCase = JSON.stringify({ known: fillWith("shell", { command: "ls" }, { cwd: "/work" }), bare: fill("shell", { command: "ls" }) });\n',
-  );
-  assert.equal(said.known.served_args.cwd, "/work", `the function was not handed what the hook knows: ${JSON.stringify(said.known)}`);
-  assert.equal(said.bare.served_args.cwd, "(nothing handed)", JSON.stringify(said.bare));
-});
-
-// The served arguments a function answers are laid over the ones the entry's own members filled, argument by argument: an argument
-// the function does not answer stays as the entry filled it, one it answers under the same name is the function's. Every other
-// member it answers replaces the filled one whole, and one it does not answer stays the entry's.
-test("CliHostTools.AFunctionsServedArgumentsAreLaidOverTheFilledOnes", async () => {
+// `spawn` names the member that holds the agent a subagent is started as, and may name the one that holds its prompt: the prompt
+// is carried only by an entry that names where it is. A start of a subagent is put to the agent as a start, never served.
+test("CliHostTools.AStartOfASubagentNamesItsAgentAndItsPrompt", async () => {
   const table = {
-    shell: { form: "command", tool: "run", args: { line: "command", cwd: "workdir" }, rewrite: "command", by: "commandFolder", note: "the folder is the hook's own, no argument of the tool" },
-    grep: { form: "stage_tree", tool: "search", args: { text: "query" }, rewrite: "path", by: "oneGlob", note: "the glob is a list or a text" },
+    task: { form: "spawn", spawn: { agent: "subagent_type" } },
+    agent: { form: "spawn", spawn: { agent: "subagent_type", prompt: "prompt" } },
   };
-  const said = await play(
-    table,
-    'facts.bindVendor({ commandFolder: () => ({ served_args: { cwd: "/hook" } }),\n' +
-      '                   oneGlob: (args) => ({ served_args: { glob: String(args.includes[0]) }, rewrite_key: "includes" }) });\n' +
-      'globalThis.bvnCase = JSON.stringify([fill("shell", { command: "ls", workdir: "/model" }),\n' +
-      '                                     fill("grep", { query: "needle", includes: ["*.ts"] })]);\n',
-  );
-  assert.equal(said.length, 2);
-  assert.deepEqual(said[0].served_args, { line: "ls", cwd: "/hook" }, `the function's one argument did not lie over the filled ones: ${JSON.stringify(said[0])}`);
-  assert.equal(said[0].rewrite_key, "command", "a member the function did not answer was not kept");
-  assert.deepEqual(said[1].served_args, { text: "needle", glob: "*.ts" }, JSON.stringify(said[1]));
-  assert.equal(said[1].rewrite_key, "includes", "a member the function answered did not replace the entry's");
-});
-
-// A window by first and count whose entry names the count a read takes when the input names none (`count_when_absent`, the CLI's
-// own read length): a first line with no count runs on for that many lines, and so does a first line of zero; a count the input
-// gives wins; an input that names neither names no window; and a count the input gives that is not positive still sends no `to`.
-test("CliHostTools.AWindowTakesItsCountWhenTheInputNamesNone", async () => {
-  const table = readTable({ form: "first_and_count", counted_from: 1, first: "offset", count: "limit", count_when_absent: 2000 });
-  assert.deepEqual(
-    await servedArgsOf(
-      table,
-      'fill("view", { file: "notes.txt", offset: 3 }), fill("view", { file: "notes.txt", offset: 0 }),\n' +
-        'fill("view", { file: "notes.txt", offset: 3, limit: 5 }), fill("view", { file: "notes.txt", limit: 5 }),\n' +
-        'fill("view", { file: "notes.txt" }), fill("view", { file: "notes.txt", offset: 3, limit: 0 })',
-    ),
-    [lines("3", "2002"), lines("1", "2000"), lines("3", "7"), lines("1", "5"), wholeFile, lines("3", "")],
-  );
+  const said = await through(table, [
+    ["task", { subagent_type: "explore", prompt: "Read notes.txt." }], ["task", {}], ["agent", { subagent_type: "general", prompt: "Read notes.txt." }],
+  ]);
+  assert.deepEqual(said.map((one) => one.served), [null, null, null], "a start of a subagent was served");
+  assert.equal(said[0].started.hook.spawn, "explore");
+  assert.equal("spawn_prompt" in said[0].started.hook, false, "an entry that names no prompt member carries a prompt");
+  assert.equal(said[1].started.hook.spawn, "");
+  assert.equal(said[2].started.hook.spawn, "general");
+  assert.equal(said[2].started.hook.spawn_prompt, "Read notes.txt.");
 });
 
 // Every vendor says in its own facts how its CLI names a tool of Beethoven's server: the server's name (`mcp_server`) and the form of

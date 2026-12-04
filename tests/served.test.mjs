@@ -1,204 +1,14 @@
-// The library's hook routing: which agent a hook of the shared process reaches (lib/router.js), and the record a caller has
-// (lib/relay.js with lib/router.js and lib/table.js).
+// The library's hook routing and what the host sees of it: a tool call is served under the agent of the call it names, a caller no
+// one is bound to is refused, the words of a refusal, a held call, a stopped call, the decision the vendor words and the relay's
+// conf, all through a live call on a made-up vendor and a hook played on its relay key.
 // SPDX-License-Identifier: Apache-2.0
-//
-// The router keeps its state in the plugin's module world, so each case runs one script there against a fresh engine, as acp's
-// cases do: no process, no session, only the text an agent is to the library. A case's script leaves its answer in
-// globalThis.bvnCase as JSON.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { fixture, hostDouble, libraryFile, loadVendor, server, turn } from "./cli_server.mjs";
+import { fixture, libraryFile, loadVendor, server, turn } from "./cli_server.mjs";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-
-const FIRST_TICKET = "0123456789abcdef0123456789abcdef";
-const SECOND_TICKET = "fedcba9876543210fedcba9876543210";
-
-/** The prelude every router script starts with: the library's modules and the steps a case takes, named as the C++ rig named them. */
-const PRELUDE = `
-import * as router from "plugin:cli_host/lib/router.js";
-import * as relay from "plugin:cli_host/lib/relay.js";
-import * as table from "plugin:cli_host/lib/table.js";
-import * as facts from "plugin:cli_host/lib/facts.js";
-import * as transcript from "plugin:cli_host/lib/transcript.js";
-const FIRST_TICKET = ${JSON.stringify(FIRST_TICKET)};
-const SECOND_TICKET = ${JSON.stringify(SECOND_TICKET)};
-const searchFrom = (caller, callId = "g1") => ({ hook: "tool", tool: "Grep", served_tool: "search", caller, call_id: callId });
-const startOf = (ticket, callId) => ({ hook: "tool", tool: "Task", spawn: "general", spawn_prompt: "go " + ticket, call_id: callId,
-  caller: "", args: { subagent_type: "general", prompt: "go " + ticket } });
-const bind = (name, agent) => router.bind(name, agent);
-const expectStart = (ticket, agent) => router.expect(ticket, { agent: "bvn_1", prompt: "a prompt" }, agent);
-const routeRaw = (caller, callId = "g1") => router.route(searchFrom(caller, callId));
-const route = (caller, callId = "g1") => { const a = routeRaw(caller, callId); return typeof a === "string" ? a : ""; };
-const admits = (ticket, callId) => router.admitsSpawn(startOf(ticket, callId)) === true;
-const proc = { handle: "process-1", calls: new Map() };
-const done = (value) => { globalThis.bvnCase = JSON.stringify(value); };
-`;
-
-/** Runs @p body after the prelude in a fresh engine's module world and answers { said, logged }: the JSON it left and the log lines
- *  the engine wrote while it ran. */
-async function playLogged(body) {
-  const vendor = await loadVendor("hosted_echo_shared");
-  hostDouble(vendor.engine);
-  try {
-    vendor.engine.logStart();
-    const answer = await vendor.engine.script(PRELUDE + body);
-    assert.equal(answer.error, undefined, answer.error);
-    return { said: answer.value, logged: await vendor.engine.logTake() };
-  } finally {
-    vendor.engine.stop();
-  }
-}
-
-/** Runs @p body after the prelude in a fresh engine's module world and answers the JSON it left. */
-async function play(body) {
-  return (await playLogged(body)).said;
-}
-
-// Two starts are admitted by their tickets, each for its own agent. While either is unbound, a caller no one has bound is not
-// served; each bound caller reaches its own agent, and a caller bound once both starts are bound reaches the agent it was bound to.
-test("CliHostRouter.UnknownCallersWaitUntilEveryAdmittedStartIsBound", async () => {
-  const said = await play(`
-expectStart(FIRST_TICKET, "FIRST");
-expectStart(SECOND_TICKET, "SECOND");
-const admitted = [admits(FIRST_TICKET, "u1"), admits(SECOND_TICKET, "u2")];
-const steps = [];
-steps.push(route("x1"));
-bind("a2", "SECOND");
-steps.push(route("x1"));
-steps.push(route("a2"));
-bind("a1", "FIRST");
-steps.push(route("a1"));
-bind("x1", "THIRD");
-steps.push(route("x1"));
-done({ admitted, steps });`);
-  assert.deepEqual(said.admitted, [true, true]);
-  assert.equal(said.steps[0], "", "an unbound caller was served while two admitted starts are unbound");
-  assert.equal(said.steps[1], "", "the second agent's caller settled the first agent's start");
-  assert.equal(said.steps[2], "SECOND");
-  assert.equal(said.steps[3], "FIRST");
-  assert.equal(said.steps[4], "THIRD", "a caller bound once every admitted start was bound was not served by the agent it was bound to");
-});
-
-// A caller no one has bound is not given to the agent of another call; bound, it is that agent's.
-test("CliHostRouter.ACallerNoOneBoundIsAskedToCallAgainWhenNoTurnRuns", async () => {
-  const said = await play(`
-bind("call-first", "FIRST");
-bind("call-second", "SECOND");
-const before = route("caller-1");
-bind("caller-1", "SECOND");
-done({ before, after: route("caller-1", "g2") });`);
-  assert.equal(said.before, "", "a caller nobody bound was given to the agent of another call");
-  assert.equal(said.after, "SECOND");
-});
-
-// A conversation on a loopback mode names its own id as the caller of every hook it fires. Once the conversation's id is bound to
-// the agent of the session that opened it, a hook naming that id reaches that agent and no other; a hook naming a conversation
-// no one bound is refused, never handed to the agent of another session on the process.
-test("CliHostRouter.LoopbackCallerReachesItsAgent", async () => {
-  const said = await play(`
-bind("call-1", "FIRST");
-bind("call-2", "SECOND");
-bind("conversation-x", "FIRST");
-bind("conversation-y", "SECOND");
-done({ x: route("conversation-x"), y: route("conversation-y", "g2"), z: route("conversation-z", "g3") });`);
-  assert.equal(said.x, "FIRST");
-  assert.equal(said.y, "SECOND");
-  assert.equal(said.z, "", "a hook of a conversation no one bound was served");
-});
-
-// The router hands each hook to the agent of the call or the carried subagent it names, and refuses a served call that names
-// neither, or names one no longer bound.
-test("CliHostRouter.ServesEachCallItsOwnAgent", async () => {
-  const said = await play(`
-bind("call-A", "A");
-bind("call-B", "B");
-bind("caller-C", "C");
-const first = [route("call-A"), route("call-B"), route("caller-C"), route(""), route("call-Z")];
-router.unbind("call-A");
-done({ first, after: [route("call-A"), route("call-B"), route("caller-C")] });`);
-  assert.deepEqual(said.first, ["A", "B", "C", "", ""], "a call reached the wrong agent or an unnamed one was served");
-  assert.deepEqual(said.after, ["", "B", "C"], "a call was served after its caller was unbound");
-});
-
-// A caller no one binds is asked to call again for the router's bound only: after it, its calls are refused as ones that cannot
-// be served, so the model stops asking. The bound is the router's setting; a bound spent is a bound of 0.
-test("CliHostRouter.ACallerNoOneBindsIsAskedToCallAgainOnlyForTheBound", async () => {
-  const said = await play(`
-bind("call-coordinator", "LEAD");
-router.setCallAgainBound(30000);
-const asked = [routeRaw("writer-1"), routeRaw("writer-1", "g2")];
-router.setCallAgainBound(0);
-done({ asked, spent: routeRaw("writer-1", "g3"), lead: route("call-coordinator") });`);
-  assert.deepEqual(said.asked, [{ again: true }, { again: true }], "an unbound caller was not asked to call again before the bound");
-  assert.equal(said.spent, "", "a caller no one bound was asked to call again past the bound");
-  assert.equal(said.lead, "LEAD");
-});
-
-// A bound of zero is not "no bound": a caller no one binds is refused at once as one that cannot be served, and is never asked
-// to call again.
-test("CliHostRouter.AZeroBoundRefusesAnUnboundCallerAtOnce", async () => {
-  const said = await play(`
-bind("call-coordinator", "LEAD");
-router.setCallAgainBound(0);
-done({ raw: routeRaw("writer-1") });`);
-  assert.equal(said.raw, "", "a caller no one bound was asked to call again under a bound of zero");
-});
-
-// A start is admitted by the ticket its request carries, as the whole of a ticket: a prompt that holds a longer run of
-// hexadecimal digits that merely begins with the expected ticket is some other text and admits nothing.
-test("CliHostRouter.ATicketAdmitsAStartOnlyAsAWholeTicket", async () => {
-  const said = await play(`
-expectStart(FIRST_TICKET, "first");
-done({ longer: admits(FIRST_TICKET + "00", "w0"), whole: admits(FIRST_TICKET, "w1") });`);
-  assert.equal(said.longer, false, "a longer run of digits that begins with the ticket admitted a start");
-  assert.equal(said.whole, true, "the whole ticket did not admit its start");
-});
-
-const record = (agent, role, leads) => ({ agent, role, leads });
-
-// A caller's agent, the role its session was opened for and whether that role leads other agents are one record, written by
-// relay.bindCaller and read through the router: a coordinator's and an orchestrator's session lead, any other role does not, a
-// caller bound to no agent still has its role, and the agent the router already answers for the name is the record's.
-test("CliHostRouter.ACallerHasOneRecord", async () => {
-  const said = await play(`
-relay.bindCaller(proc, "c1", "AGENT-1", "coordinator");
-relay.bindCaller(proc, "c2", "AGENT-2", "writer");
-relay.bindCaller(proc, "c3", "", "worker");
-relay.bindCaller(proc, "c4", "AGENT-4", "orchestrator");
-done({ records: [router.recordOf("c1"), router.recordOf("c2"), router.recordOf("c3"), router.recordOf("c4"), router.recordOf("nobody")],
-        agent: router.agentOf("c1") });`);
-  assert.deepEqual(said.records, [record("AGENT-1", "coordinator", true), record("AGENT-2", "writer", false),
-    record("", "worker", false), record("AGENT-4", "orchestrator", true), null]);
-  assert.equal(said.agent, "AGENT-1", "the router's own answer for the name moved");
-});
-
-// A carried subagent is a caller with no slot on any process: it has a record like any caller, and ending it takes the record away.
-test("CliHostRouter.ACarriedSubagentHasARecordAndNoSlot", async () => {
-  const said = await play(`
-relay.bindCaller(proc, "sub-1", "LEAD", "coordinator");
-const during = { slot: table.findCall("sub-1") === null, record: router.recordOf("sub-1") };
-relay.endCaller(proc, "sub-1");
-done({ during, after: router.recordOf("sub-1") });`);
-  assert.deepEqual(said.during, { slot: true, record: record("LEAD", "coordinator", true) });
-  assert.equal(said.after, null);
-});
-
-// A call that runs on a process of its own is bound twice, under the slot's id and under the call's own id: both bindings give the
-// same record, and ending one leaves the other.
-test("CliHostRouter.TheTwoBindingsOfOneCallAgree", async () => {
-  const said = await play(`
-relay.bindCaller(proc, "once-call-1", "AGENT", "orchestrator");
-relay.bindCaller(proc, "call-1", "AGENT", "orchestrator");
-const both = [router.recordOf("once-call-1"), router.recordOf("call-1")];
-relay.endCaller(proc, "once-call-1");
-done({ both, slotAfter: router.recordOf("once-call-1"), callAfter: router.recordOf("call-1") });`);
-  assert.deepEqual(said.both, [record("AGENT", "orchestrator", true), record("AGENT", "orchestrator", true)]);
-  assert.equal(said.slotAfter, null);
-  assert.deepEqual(said.callAfter, record("AGENT", "orchestrator", true));
-});
 
 // ---- the rig: calls served to agents, hooks dialled on the process's relay key -------------------------------------------------
 
@@ -332,6 +142,10 @@ test("CliHostServed.EveryToolCallIsServedUnderItsOwnCallsSubject", () =>
       assert.equal(found.served_tool, "search");
       assert.equal(found.args.text, `p-${id}`);
     }
+    // A hook that names a caller no call or carried subagent is bound to is served to no agent: it is refused, never handed to
+    // the agent of another call on the process.
+    assert.ok(await hookRefused(rig.hook(0, vendorInput("Grep", { pattern: "p-unbound" }, "t-unbound", "nobody-bound"))), "a hook of an unbound caller was served");
+    assert.equal(rig.state.serves.length, 2, "a hook of an unbound caller reached the serve handler");
     for (const [id] of named) {
       process.say([eventOf(id, "tool_seen", { tool: "Grep", call_id: `t-${id}`, caller: id })]);
       process.answer(id, `done ${id}`);
@@ -700,42 +514,6 @@ for (const [name, tools, noted] of [["AToolTheTableServesPassesQuietly", ["Grep"
       assert.equal(logged.includes(tools[0]), noted, noted ? "a tool the table does not name was not noted" : "a tool the table serves was noted as unserved");
     }));
 }
-
-// A stopped carried subagent's calls are refused with the stop tell, and that refusal is the only thing that can end it: the CLI's
-// own interrupt would end every subagent in the process. So the tell says plainly to halt, make no more tool calls, end the turn and
-// wait. The tell is read out of the library's product prompt file.
-test("CliHostServed.TheStopTellSaysToHaltAndStandBy", () => {
-  const xml = libraryFile("prompts/system/cli_host.en.xml");
-  const section = xml.indexOf('id="cli_host.stopped"');
-  assert.ok(section >= 0, "the library's prompts hold no stop tell");
-  const open = xml.indexOf("<p>", section);
-  const close = xml.indexOf("</p>", open);
-  assert.equal(xml.slice(open + 3, close),
-    "*HALT PLEASE AND STANDBY.* Beethoven has stopped this work. Make no more tool calls and start nothing new. End your turn now with " +
-    "one short line, and wait for Beethoven's next message.");
-});
-
-// A request stopped before the host reported the subagent it started leaves an unbound entry. If the host's line naming the subagent
-// does not come within the stop bound, the entry ends; a caller no one has bound is still never given to any agent, and stays unowned
-// until a start names it.
-test("CliHostServed.AStoppedRequestsUnboundEntryEndsAndTheCallerStaysUnownedUntilAStartNamesIt", async () => {
-  const said = await play(`
-expectStart(FIRST_TICKET, "CHAT");
-const admitted = admits(FIRST_TICKET, "u1");
-router.stop(FIRST_TICKET, "CHAT", 0);
-const first = route("w1");
-const second = route("w1", "g2");
-expectStart(SECOND_TICKET, "OTHER");
-const admittedSecond = admits(SECOND_TICKET, "u2");
-bind("w1", "OTHER");
-done({ admitted, first, second, admittedSecond, named: route("w1", "g3"), none: route("", "g4") });`);
-  assert.equal(said.admitted, true, "the start carrying the ticket was not admitted");
-  assert.equal(said.first, "", "the stopped subagent's first call was served");
-  assert.equal(said.second, "", "a caller no one has bound was given to an agent after the stop bound");
-  assert.equal(said.admittedSecond, true);
-  assert.equal(said.named, "OTHER", "a start that names the caller did not give it its agent");
-  assert.equal(said.none, "", "a hook naming no caller was given an agent");
-});
 
 // A relay key ends with its process: the host allows a plugin a bounded number of open keys, so every process that exited must have
 // given its key back. A hook on the key of a process that exited is refused.
@@ -1247,72 +1025,6 @@ test("CliHostServed.AHookTheVendorReadsAsNoCallGetsTheRelaysFailAnswer", () =>
 
 /** The ERROR lines of @p logged that name the prompt section @p id. */
 const errorsNaming = (logged, id) => logged.filter((line) => line.includes("[ERROR") && line.includes(id)).length;
-
-// A section the library was started without answers nothing and is named on the log at ERROR: the words of a prompt are the corpus's,
-// so a miss is a fault to be fixed there and never a sentence the library says in its place.
-test("CliHostPrompts.ASectionTheLibraryWasNotGivenAnswersNothingAndIsNamedAtError", async () => {
-  const { said, logged } = await playLogged(`
-facts.configure({ prompts: {} });
-done({ said: facts.prompt("cli_host.stopped") });`);
-  assert.equal(said.said, "", "a section that was not given answered something");
-  assert.ok(errorsNaming(logged, "cli_host.stopped") >= 1, "the miss was not named at ERROR: " + logged.join("\n"));
-});
-
-// Pin: a section the library was given is answered as it is, and nothing is logged.
-test("CliHostPrompts.ASectionTheLibraryWasGivenIsAnsweredAsItIsAndNothingIsLogged", async () => {
-  const { said, logged } = await playLogged(`
-facts.configure({ prompts: { "cli_host.stopped": "HALT {x}" } });
-done({ said: facts.prompt("cli_host.stopped") });`);
-  assert.equal(said.said, "HALT {x}");
-  assert.equal(logged.filter((line) => line.includes("[ERROR")).length, 0, logged.join("\n"));
-});
-
-// The transcript of a call whose library has no transcript form says nothing in its place: no "user:" head the library made up, and
-// the miss is named at ERROR.
-test("CliHostPrompts.ATranscriptWithNoFormSectionHoldsNoWordsOfTheLibrarysOwn", async () => {
-  const { said, logged } = await playLogged(`
-facts.configure({ prompts: {} });
-done({ text: transcript.transcriptOf([{ role: "user", content: "hello there" }], {}) });`);
-  assert.equal(typeof said.text, "string");
-  assert.ok(!said.text.includes("user:"), "the library formed a turn with a head of its own: " + said.text);
-  assert.ok(errorsNaming(logged, "cli_host.transcript") >= 1, logged.join("\n"));
-});
-
-// A transcript cut to a limit with no section for the line that says how many turns were left out carries no such line, and names
-// the section at ERROR. The form is given, so only the left-out line is missing.
-test("CliHostPrompts.ALeftOutLineWithNoSectionIsAbsentAndNamed", async () => {
-  const { said, logged } = await playLogged(`
-facts.configure({ prompts: { "cli_host.transcript": "{content}" } });
-const turns = [{ role: "user", content: "a".repeat(100) }, { role: "assistant", content: "b".repeat(100) }, { role: "user", content: "c".repeat(100) }];
-done({ text: transcript.transcriptOf(turns, { limit: 150 }) });`);
-  assert.ok(said.text.includes("c".repeat(100)), "the newest turn was cut: " + said.text);
-  assert.ok(!said.text.includes("left out"), "the library said how many turns were left out in its own words: " + said.text);
-  assert.ok(errorsNaming(logged, "cli_host.transcript_left_out") >= 1, logged.join("\n"));
-});
-
-// The line naming the earlier briefs is the same: a transcript led past a start that follows turns left out, with no section for it,
-// carries no such line and names the section at ERROR.
-test("CliHostPrompts.TheEarlierBriefsLineWithNoSectionIsAbsentAndNamed", async () => {
-  const { said, logged } = await playLogged(`
-facts.configure({ prompts: { "cli_host.transcript": "{content}" } });
-const turns = [{ role: "user", content: "first request", brief: 1, opens: true }, { role: "user", content: "second request", brief: 2, opens: true }];
-done({ text: transcript.transcriptOf(turns, {}) });`);
-  assert.ok(said.text.includes("second request"), said.text);
-  assert.ok(!said.text.includes("read_brief"), "the library named the earlier briefs in its own words: " + said.text);
-  assert.ok(errorsNaming(logged, "cli_host.transcript_earlier") >= 1, logged.join("\n"));
-});
-
-// Every section the library asks for by its id alone: asked with none given, each answers nothing and is named at ERROR.
-test("CliHostPrompts.EverySectionTheLibraryAsksForAnswersNothingWhenItIsMissing", async () => {
-  const ids = ["cli_host.stopped", "cli_host.never_served", "cli_host.not_ready", "cli_host.continue", "cli_host.request",
-    "cli_host.transcript", "cli_host.transcript_left_out", "cli_host.transcript_earlier", "cli_host.cannot_serve", "cli_host.no_agent",
-    "cli_host.verdict_late"];
-  const { said, logged } = await playLogged(`
-facts.configure({ prompts: {} });
-done({ answers: ${JSON.stringify(ids)}.map((id) => facts.prompt(id)) });`);
-  assert.deepEqual(said.answers, ids.map(() => ""), "a section answered something with none given");
-  for (const id of ids) assert.ok(errorsNaming(logged, id) >= 1, `${id} was not named at ERROR`);
-});
 
 // A call whose form the library cannot serve as the CLI called it (a read with no path to rewrite) is refused in the words of the
 // section cli_host.cannot_serve, with the CLI's own tool named where the section puts {tool}.

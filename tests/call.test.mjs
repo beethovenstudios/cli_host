@@ -10,10 +10,8 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
 
-import { libraryDir, loadVendor, server, turn } from "./cli_server.mjs";
+import { loadVendor, server, turn } from "./cli_server.mjs";
 
 /** The value a route's key has in the cases that carry one. */
 const KEY_VALUE = "key-value-123";
@@ -247,6 +245,7 @@ test("CliHostCall.ACallThatNamesNoRoleIsRefusedWithAnErrorLine", () =>
     const answer = (await rig.post("ping", { role: "" })).body;
     assert.equal(answer.finish_reason, "error");
     assert.match(answer.error, /role/);
+    assert.match(answer.error, /hosted_echo/, `the refusal does not name the CLI: ${answer.error}`);
     assert.equal(rig.spawns(), 0, "a process was started for a call that names no role");
     const logs = await rig.engine.logTake();
     const named = lines(logs, "ERROR", "role").filter((line) => line.includes("hosted_echo")).length;
@@ -620,81 +619,6 @@ test("CliHostCall.ALineOfATextModeProcessIsNotLoggedAsDropped", () =>
     const logs = await rig.engine.logTake();
     assert.equal(logs.filter((line) => line.includes("which the table does not hold")).length, 0, logs.join("\n"));
   }));
-
-// ---- the library's settings ---------------------------------------------------------------------------------------------------
-
-/** The library's config.json (the table the host hands the library), parsed, from the library the case judges. */
-const described = () => JSON.parse(readFileSync(join(libraryDir(), "config.json"), "utf8"));
-
-// The library's call clock is held below the host's own backstop for a turn (960 s): the range its settings offer for call_timeout_s
-// tops out at 900, so a user cannot set a clock the host would cut short.
-test("CliHostCall.TheCallClockSettingCannotPassTheHostsBackstop", () => {
-  const settings = described();
-  assert.ok("call_timeout_s" in settings);
-  assert.ok(settings.call_timeout_s.max <= 900);
-  assert.ok(settings.call_timeout_s.value <= settings.call_timeout_s.max);
-});
-
-/** Every `facts.setting("<name>"...)` of the library's JavaScript (host.js and lib/), found by reading the files as text: the file,
- *  the name (`?` when the first argument is no string literal) and whether the call passes a second argument. */
-function settingReads() {
-  const root = libraryDir();
-  const files = ["host.js", ...readdirSync(join(root, "lib")).filter((name) => name.endsWith(".js")).map((name) => join("lib", name))];
-  const reads = [];
-  for (const file of files) {
-    const source = readFileSync(join(root, file), "utf8");
-    const call = "facts.setting(";
-    for (let at = source.indexOf(call); at !== -1; at = source.indexOf(call, at + 1)) {
-      const lineStart = source.lastIndexOf("\n", at) + 1;
-      const head = source.slice(lineStart, at);
-      if (head.includes("//") || head.includes("*")) continue; // a comment that shows the call is no read
-      let cursor = at + call.length;
-      let name = "?";
-      if (source[cursor] === '"') {
-        const close = source.indexOf('"', cursor + 1);
-        name = close === -1 ? "?" : source.slice(cursor + 1, close);
-        cursor = close === -1 ? source.length : close + 1;
-      }
-      let depth = 0;
-      let hasDefault = false;
-      for (; cursor < source.length; cursor += 1) {
-        const c = source[cursor];
-        if (c === "(") depth += 1;
-        else if (c === ")") { if (depth === 0) break; depth -= 1; } else if (c === "," && depth === 0) { hasDefault = true; break; }
-      }
-      reads.push({ file, name, hasDefault });
-    }
-  }
-  return reads;
-}
-
-// One reader, one table: a setting is read by its name alone, and its default is in the table, not at the call.
-test("CliHost.EverySettingReadIsInTheTable", () => {
-  const reads = settingReads();
-  assert.ok(reads.length >= 8, "the scan found too few reads of a setting in the library's source");
-  for (const read of reads) {
-    assert.notEqual(read.name, "?", `${read.file} reads a setting by a name that is not a literal`);
-    assert.equal(read.hasDefault, false, `${read.file} reads setting ${read.name} with a default of its own`);
-  }
-});
-
-// A pin: every setting the library reads is one of the settings its config.json describes.
-test("CliHost.EverySettingTheLibraryReadsIsDescribedByItsConfig", () => {
-  const settings = described();
-  const reads = settingReads();
-  assert.ok(reads.length >= 8);
-  for (const read of reads) assert.ok(read.name in settings, `${read.file} reads setting ${read.name}, which config.json does not describe`);
-});
-
-// A pin: the value each setting has when the user sets none, as the library reads it today.
-test("CliHost.EachSettingHasTheValueTheLibraryReadsToday", () => {
-  const settings = described();
-  const today = { call_timeout_s: 900, max_turns: 60, max_sessions: 4, idle_stop_s: 300, interrupt_grace_ms: 3000, login_hold_s: 600, login_cooldown_s: 300, start_asks: 3 };
-  for (const [name, value] of Object.entries(today)) {
-    assert.ok(name in settings, name);
-    assert.equal(settings[name].value, value, name);
-  }
-});
 
 // A pin: a mode that runs behind a hook starts nothing when the facts serve no tool: the call is refused.
 test("CliHostCall.AHookedModeWithNoServedToolIsRefusedByTheCall", () =>

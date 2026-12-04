@@ -28,6 +28,8 @@
 //   installArgv({platform}): the made-up program's install command, {argv}: ["shared_cli_setup.exe", "--quiet"] on
 //     "windows", ["shared_cli_setup", "--quiet"] on any other platform.
 
+import { callOf } from "plugin:cli_host/lib/tools.js";
+
 function isObject(value) {
   return value !== null && typeof value === "object";
 }
@@ -134,7 +136,9 @@ export function cliLine(params) {
   return { events: events === null ? [] : events, stdin_lines: [], rpc: [], state: state };
 }
 
-function genericCall(input) {
+// The tool Beethoven serves a vendor tool as, and its served arguments, come from the facts' tool entry (the shared library's
+// filler) for any tool other than the two the fixture fills by hand.
+function genericCall(input, toolFacts) {
   const args = isObject(input.tool_input) ? input.tool_input : {};
   const call = {
     hook: "tool",
@@ -154,6 +158,12 @@ function genericCall(input) {
     call.served_tool = "search";
     call.served_args = { text: typeof args.pattern === "string" ? args.pattern : "", path: "" };
   }
+  if (input.tool_name !== "Spawn" && input.tool_name !== "Grep") {
+    const filled = callOf(input.tool_name, args, toolFacts);
+    if (filled !== null) {
+      Object.assign(call, filled);
+    }
+  }
   if (typeof input.mcp_server === "string") {
     call.mcp_server = input.mcp_server;
   }
@@ -165,7 +175,7 @@ export function cliHook(params) {
     return { call: { hook: "context", caller: typeof params.input.agent_id === "string" ? params.input.agent_id : "" } };
   }
   if (isObject(params) && isObject(params.input) && typeof params.input.tool_name === "string") {
-    return { call: genericCall(params.input) };
+    return { call: genericCall(params.input, params.facts) };
   }
   return answer("cliHook", params);
 }

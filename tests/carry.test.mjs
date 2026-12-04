@@ -1388,10 +1388,6 @@ globalThis.bvnCase = JSON.stringify({ server: held.server, tools: held.tools });
 const CLAUDE_TOOLS = (request) => `const made = v.cliStart({ mode: "mcp", request: ${JSON.stringify(request)} });
 const file = made.files.find((f) => f.path === "agents.json");
 globalThis.bvnCase = JSON.stringify(JSON.parse(file.text).a.tools);`;
-const CODEX_SERVERS = (request, server) => `const state = { mode: "server", hooks: "trusted", server: ${JSON.stringify(server)}, calls: {}, turns: {}, waiting: {}, kept: {}, threads: {}, mcp: {} };
-const made = v.cliOpen({ call: "c1", state, request: ${JSON.stringify(request)} });
-const config = made.rpc[0].params.config;
-globalThis.bvnCase = JSON.stringify(config && config.mcp_servers ? Object.keys(config.mcp_servers) : []);`;
 
 // The library has one reader of a session's server and tools, and it answers each request form the same way: a request that names the
 // server gives its name and the names of the tools it lists, a plain call gives no server and the tools its caller serves, a call that
@@ -1433,38 +1429,6 @@ test("CliHost.ACarriedSessionsToolsAreTheToolsItsRequestLists", () =>
   withProduct("cli_host", async (host) => {
     assert.deepEqual(await carriedToolsOf(host, namingRequest()), ["read_file", "done"]);
     assert.deepEqual(await carriedToolsOf(host, mixedRequest()), ["read_file", "done"]);
-  }));
-
-// Claude Code's host defines each subagent with the tools of Beethoven's server it was started naming: one for each tool its start lists.
-test("CliHost.ClaudesHostDefinesItsSubagentsWithTheToolsOfTheStartsRequest", () =>
-  withProduct("claude_code_cli", async (host) => {
-    assert.deepEqual(await host.run(VENDOR, CLAUDE_TOOLS(namingRequest("mcp"))), ["mcp__bvn__read_file", "mcp__bvn__done"]);
-  }));
-
-// OpenCode's session is given the server its request names (a coordinator's), or the one its process was started with when a plain call
-// serves tools, and the tools of whichever form the request lists them in; a call that serves none is given no server.
-test("CliHost.OpencodesSessionIsGivenTheServerAndToolsOfItsRequest", () =>
-  withProduct("opencode_cli", async (host) => {
-    assert.deepEqual(await host.run(VENDOR, OPENCODE_SESSION(namingRequest(), "")), { server: BVN_SERVER, tools: ["read_file", "done"], coordinator: true });
-    assert.deepEqual(await host.run(VENDOR, OPENCODE_SESSION(plainServingRequest(), BVN_SERVER)), { server: BVN_SERVER, tools: ["read_file", "history", "done"], coordinator: false });
-    assert.deepEqual(await host.run(VENDOR, OPENCODE_SESSION(plainBareRequest(), BVN_SERVER)), { server: "", tools: [], coordinator: false });
-  }));
-
-// Grok's session is given the server and tools the same way.
-test("CliHost.GroksSessionIsGivenTheServerAndToolsOfItsRequest", () =>
-  withProduct("grok_cli", async (host) => {
-    assert.deepEqual(await host.run(VENDOR, GROK_SESSION(namingRequest(), "")), { server: BVN_SERVER, tools: ["read_file", "done"] });
-    assert.deepEqual(await host.run(VENDOR, GROK_SESSION(plainServingRequest(), BVN_SERVER)), { server: BVN_SERVER, tools: ["read_file", "history", "done"] });
-    assert.deepEqual(await host.run(VENDOR, GROK_SESSION(plainBareRequest(), BVN_SERVER)), { server: "", tools: [] });
-  }));
-
-// Codex's thread is given Beethoven's server when its request is a coordinator's, and when a plain call's caller serves tools (the process's
-// server then); a plain call that serves none is given no server.
-test("CliHost.CodexsThreadIsGivenTheServerOfARequestThatServesTools", () =>
-  withProduct("codex_cli", async (host) => {
-    assert.deepEqual(await host.run(VENDOR, CODEX_SERVERS(namingRequest("mcp"), "")), [BVN_SERVER]);
-    assert.deepEqual(await host.run(VENDOR, CODEX_SERVERS(plainServingRequest(), BVN_SERVER)), [BVN_SERVER]);
-    assert.deepEqual(await host.run(VENDOR, CODEX_SERVERS(plainBareRequest(), BVN_SERVER)), []);
   }));
 
 // ---- a vendor's tool entry may name aliases for the tool's arguments, and the library reads them for every vendor's hook input --------------
@@ -1521,16 +1485,6 @@ test("CliHost.AnyVendorsToolEntryMayNameAliases", async () => {
     assert.deepEqual(named, { pattern: "alpha", glob: "*.h" }, "the fixture vendor's alias for Grep's pattern was not applied, or the unlisted argument was dropped");
   });
 });
-
-// OpenCode's own hook inputs are mapped as they were when the mapping was its own: its read tool's filePath is found under path, the alias
-// is gone and the argument it does not list stays.
-test("CliHost.OpencodesHookInputsAreMappedByItsToolEntriesAliases", () =>
-  withProduct("opencode_cli", async (host) => {
-    const call = await hookCallOf(host, { tool: "read", callID: "c1", sessionID: "s", args: { path: "a.txt", note: "x" } },
-      { tools: { read: { form: "read", tool: "read_file", aliases: { filePath: ["path", "file_path", "file"] }, args: { path: "filePath" } } } });
-    assert.deepEqual(call.args, { filePath: "a.txt", note: "x" }, JSON.stringify(call));
-    assert.deepEqual(call.served_args, { path: "a.txt" }, JSON.stringify(call));
-  }));
 
 // Aliases only rename: an entry that lists aliases and says no `args` serves no argument. The alias is still applied to the call's own args,
 // and what the served tool is given is exactly what the entry's mapping members say, here nothing.

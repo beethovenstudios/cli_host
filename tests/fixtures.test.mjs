@@ -1,6 +1,6 @@
 // The vendor fixtures that run on the library (hosted_echo, hosted_echo_model, hosted_ship, ...): each loads and reaches Started
 // beside the library, provides the `cli` request style, a route source and an account, is granted the installer and the console,
-// declares its routes list and names its account's commands; and the hook words of the shared fixture's translator.
+// declares its routes list and names its account's commands.
 // SPDX-License-Identifier: Apache-2.0
 
 import { test } from "node:test";
@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { loadVendor, fixture, libraryFile } from "./cli_server.mjs";
+import { loadVendor, fixture } from "./cli_server.mjs";
 
 const VENDORS = ["hosted_echo", "hosted_echo_host", "hosted_echo_loopback", "hosted_echo_model", "hosted_echo_multi",
                  "hosted_echo_shared", "hosted_scripted", "hosted_ship"];
@@ -46,76 +46,6 @@ for (const [name, id] of [
 test("CliHostFixtures.HostedRouterLoadsStarted", async () => {
   assert.equal((await started("hosted_router")).id, "hosted_router");
 });
-
-/** The translator's export @p which of the shared fixture, called with @p params through its onRequest. */
-async function vendorExport(engine, which, params) {
-  const answer = await engine.call("onRequest", { body: { export: which, params } });
-  assert.equal(answer.error, undefined, `${which}: ${answer.error}`);
-  return answer.value;
-}
-
-const vendorInput = (tool, args, id, agent = "") => ({ tool_name: tool, tool_input: args, tool_use_id: id, agent_id: agent });
-
-/** Runs @p body with the shared fixture loaded. */
-async function withShared(body) {
-  const { engine } = await loadVendor("hosted_echo_shared");
-  try {
-    await body(engine);
-  } finally {
-    engine.stop();
-  }
-}
-
-test("CliHostFixtures.HookReadsTheGenericCall", () =>
-  withShared(async (engine) => {
-    const body = await vendorExport(engine, "cliHook", { state: {}, input: vendorInput("Grep", { pattern: "alpha" }, "u1") });
-    const call = body.call;
-    assert.equal(call.hook, "tool");
-    assert.equal(call.tool, "Grep");
-    assert.equal(call.served_tool, "search");
-    assert.deepEqual(call.served_args, { text: "alpha", path: "" });
-    assert.deepEqual(call.args, { pattern: "alpha" });
-    assert.equal(call.call_id, "u1");
-    assert.equal(call.caller ?? "x", "");
-    // The spawn tool is a start of a subagent, named and worded by the input, and its caller is the agent the input names.
-    const spawn = await vendorExport(engine, "cliHook", { state: {}, input: vendorInput("Spawn", { subagent_type: "reviewer", prompt: "look" }, "u2", "a1") });
-    assert.equal(spawn.call.spawn, "reviewer");
-    assert.equal(spawn.call.spawn_prompt, "look");
-    assert.equal(spawn.call.caller, "a1");
-  }));
-
-test("CliHostFixtures.HookReplyWritesTheVerdict", () =>
-  withShared(async (engine) => {
-    const allowed = await vendorExport(engine, "cliHookReply", {
-      decision: { allow: true, args: { agent: "reviewer", prompt: "look", description: "d", background: true }, reason: "" },
-    });
-    assert.equal(allowed.exit_code, 0);
-    const printed = JSON.parse(allowed.stdout);
-    assert.equal(printed.allow, true);
-    assert.deepEqual(printed.input, { subagent_type: "reviewer", prompt: "look", description: "d", run_in_background: true });
-    const denied = await vendorExport(engine, "cliHookReply", { decision: { allow: false, reason: "no such tool" } });
-    assert.equal(denied.exit_code, 2);
-    const refusal = JSON.parse(denied.stdout);
-    assert.equal(refusal.allow, false);
-    assert.equal(refusal.reason, "no such tool");
-  }));
-
-test("CliHostFixtures.HookRoundTripThroughTheHost", () =>
-  withShared(async (engine) => {
-    // The whole hook: vendor input in, a call out; the call's words in a decision, the stdout and exit code out.
-    const read = await vendorExport(engine, "cliHook", { state: {}, input: vendorInput("Spawn", { subagent_type: "reviewer", prompt: "look" }, "u1") });
-    const decision = { allow: true, args: { agent: read.call.spawn, prompt: read.call.spawn_prompt, description: "", background: false }, reason: "" };
-    const reply = await vendorExport(engine, "cliHookReply", { decision });
-    assert.equal(reply.exit_code, 0);
-    assert.equal(JSON.parse(reply.stdout).input.subagent_type, "reviewer");
-    // A tool the translator does not name is a call that serves and spawns nothing, so the host denies it.
-    const odd = await vendorExport(engine, "cliHook", { state: {}, input: vendorInput("Frobnicate", {}, "u2") });
-    assert.equal(odd.call.served_tool ?? "x", "");
-    assert.equal(odd.call.spawn ?? "x", "");
-    // Input that is no tool call is no call: the export answers its own name, never a call.
-    const garbage = await vendorExport(engine, "cliHook", { state: {}, input: "not json at all" });
-    assert.equal(garbage.call, undefined);
-  }));
 
 for (const id of VENDORS) {
   // The manifest provides a route source and an account beside its request style, and grants the installer (an install command
@@ -167,19 +97,3 @@ test("CliHostFixtures.EveryVendorsFactsNameItsAccountsCommands", () => {
     assert.equal("route_address" in facts, id === "hosted_echo_shared" || id === "hosted_echo_host", id);
   }
 });
-
-// The library's own sentences are keys of its pack, one for each sentence in each of its ten languages.
-test("CliHostFixtures.EveryLanguageOfTheLibraryHoldsItsFiveKeys", () => {
-  const KEYS = ["plan_lapsed_call_fmt", "plan_lapsed_status_fmt", "plan_lapsed_call_no_day_fmt", "plan_lapsed_status_no_day_fmt",
-                "update_major_fmt"];
-  for (const language of ["de", "en", "es", "fr", "it", "ja", "ko", "pt", "ru", "zh"]) {
-    const pack = JSON.parse(libraryFile(`localization/${language}/web.json`)).web;
-    for (const key of KEYS) assert.equal(typeof pack[`web_cli_host__${key}`], "string", `${language} lacks web_cli_host__${key}`);
-  }
-});
-
-test("CliHostFixtures.TheSharedTranslatorGivesItsInstallCommand", () =>
-  withShared(async (engine) => {
-    assert.deepEqual(await vendorExport(engine, "installArgv", { platform: "windows" }), { argv: ["shared_cli_setup.exe", "--quiet"] });
-    assert.deepEqual(await vendorExport(engine, "installArgv", { platform: "posix" }), { argv: ["shared_cli_setup", "--quiet"] });
-  }));

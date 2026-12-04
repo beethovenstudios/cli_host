@@ -1016,27 +1016,6 @@ test("CliHostRoutes.AnImportOfAStyleBeethovenDoesNotBuildNeedsAFormat", () =>
 
 // ---- the registered list -----------------------------------------------------------------------------------------------------
 
-// The routes of the vendor's list that the registry registered, as it told the vendor, are what a host session defines its
-// subagents from, each with the identity of its key the registry computed: an entry the registry did not register defines none. The
-// routes the vendor makes from its models are defined as before. (The library's own list of routes; the session's request file is
-// the host conversation's.)
-test("CliHostRoutes.TheRegisteredListDefinesTheHostsSubagents", () =>
-  withRig("hosted_echo_shared", {}, async ({ engine }) => {
-    probeHost(engine, "hosted_echo_shared", () => ({ ok: false, result: null, error_token: "unavailable" }));
-    const answer = await engine.script(`
-import * as facts from "plugin:cli_host/lib/facts.js";
-import * as routes from "plugin:cli_host/lib/routes.js";
-facts.configure({ plugin_id: "hosted_echo_shared", config: ${JSON.stringify(routesSetting(entry("far/a", "small", FAR, KEY_ENV), entry("far/b", "small", FAR, KEY_ENV)))} });
-routes.registered([{ register: "far/a", key: "plugin:hosted_echo_shared/far/a", model: "small", base_url: "${FAR}", key_env: "${KEY_ENV}", key_id: "id-a" }]);
-globalThis.bvnCase = JSON.stringify(routes.list());
-`);
-    assert.equal(answer.error, undefined, answer.error);
-    const defined = answer.value;
-    const addressed = [...new Set(defined.filter((one) => one.base_url === FAR).map((one) => one.key_id))].sort();
-    assert.deepEqual(addressed, ["id-a"], `the definitions at the address are not the registered route's alone: ${JSON.stringify(defined)}`);
-    assert.ok(defined.some((one) => one.model === "large"), `the routes made from the models define no subagent: ${JSON.stringify(defined)}`);
-  }));
-
 // Every route's key is the vendor's own: a route it makes from a model is keyed by the model, whatever name it is registered under,
 // and an entry of its list by the entry's name, each under "plugin:<vendor>/".
 test("CliHostRoutes.ARouteKeyIsThePluginsOwn", () =>

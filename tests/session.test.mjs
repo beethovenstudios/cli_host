@@ -331,6 +331,7 @@ test("CliHostSession.ServerGoneFailsTheCallInFlight", () =>
     const gone = (await first.catch((failure) => failure)).body;
     assert.equal(gone.finish_reason, "error");
     assert.ok(gone.error.startsWith("server gone"), gone.error);
+    assert.ok(gone.error.includes("code 3"), `the error does not carry the process's exit: ${gone.error}`);
     const later = rig.send("C");
     const fresh = await rig.process(1);
     await fresh.awaitLines(1);
