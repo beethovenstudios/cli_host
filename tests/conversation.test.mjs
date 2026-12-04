@@ -49,7 +49,7 @@ async function withRig(vendorName, edit, body) {
       process.say([{ name: "reply", text: reply }, { name: "turn_end" }]);
       return (await call).body;
     },
-    release: (name) => engine.ask("llm_style", "release", { conversation: name }).catch(() => {}),
+    release: (name) => engine.ask("llm_style", "release", { conversation: name }),
     killed: (index) => children[index].child.awaitStdin((c) => c.killed),
   };
   try {

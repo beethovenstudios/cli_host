@@ -397,6 +397,8 @@ for (const [name, ready] of [["AStartSaysWhereTheKeptFolderIsNeverFilled", false
         const keptDir = JSON.parse((await engine.folderRead(request)).text).kept_dir;
         engine.folderSeed(`${keptDir}/.bvn_kept_ready`, "");
         first.exit(0);
+        // The first process's end is told before the second turn: the second start then finds the first one's place free.
+        await engine.awaitTold(1);
         await engine.ask("account", "status", {});
       }
       engine.post(turn(vendor, "hello", { messages: [{ role: "user", content: "hello", text: "hello", segments: [] }] })).catch(() => {});
