@@ -1,0 +1,12 @@
+# The plugin's exemptions of the banned-word check. Columns, tab-separated:
+#   path    a file, or a directory prefix ending in /
+#   word    the one word this line excuses (case-insensitive)
+#   text    exact text, matched case-sensitively anywhere in the line; only the hits inside it
+#           are excused. Empty: the whole file.
+#   reason  why the text stays
+LICENSE	kind	ANY KIND	the Apache-2.0 licence's own legal text
+lib/acp.js	kind	"kind": the option	the Agent Client Protocol's permission option field `kind` (allow_once, reject_once), named in a comment
+lib/acp.js	kind	=== "kind"	the value of a vendor table's permission.match key, which names the ACP option field `kind`; the vendors' product tables (copilot_cli) and Beethoven read that value
+lib/acp.js	kind	o.kind === wanted	the Agent Client Protocol's own permission option field `kind`
+lib/conversation.js	port	behind its port	a TCP port: the local port the CLI listens on in loopback mode
+lib/loopback.js	port		a TCP port: every use in this file is the local port the CLI listens on, its readiness and answers, or the vendor's cliPort line
