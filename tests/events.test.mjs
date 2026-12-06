@@ -21,7 +21,7 @@ async function answeredWith(make, options = {}) {
   try {
     const { engine } = vendor;
     const ask = options.ask ?? "ask";
-    if (options.logs) engine.logStart();
+    if (options.logs) engine.logStart(options.logs === true ? undefined : options.logs);
     const call = engine.post(turn(vendor, ask));
     const child = await engine.nextSpawn();
     const process = server(child);
@@ -331,4 +331,49 @@ test("CliHostEvents.PlanLimitsAndCostChecked", async () => {
   assert.equal(body.prompt_tokens, 100);
   assert.equal(body.cached_tokens, 20);
   assert.deepEqual(body.plan_limits, windows);
+});
+
+// A reply event whose text is empty is no reply: a turn that gave no text is an empty answer, however many reply events came, and
+// the error names the plugin and says it gave no text. (Claude Code's turn of a subagent ended so: content "", finish_reason "stop",
+// no error, and the chain took it for an answer.)
+test("CliHostEvents.AReplyOfNoTextIsAnEmptyAnswerThatNamesThePlugin", async () => {
+  const { body } = await answeredWith((id) => [eventOf(id, "init"), eventOf(id, "reply", { text: "" }), eventOf(id, "turn_end")]);
+  assert.equal(body.content, "");
+  assert.equal(body.finish_reason, "empty", `a turn with no text was filed as: ${body.finish_reason}`);
+  assert.ok(body.error.includes("gave no text"), `the error did not say the plugin gave no text: ${body.error}`);
+  assert.ok(body.error.includes("cli plugin"), `the error did not name the plugin: ${body.error}`);
+});
+
+// Blank text is no text either.
+test("CliHostEvents.AReplyOfOnlyBlankSpaceIsAnEmptyAnswer", async () => {
+  const { body } = await answeredWith((id) => [eventOf(id, "init"), eventOf(id, "reply", { text: " \n\t" }), eventOf(id, "turn_end")]);
+  assert.equal(body.finish_reason, "empty", `a blank reply was filed as: ${body.finish_reason}`);
+});
+
+// A tool call, then a reply of no text, is an empty answer: the call began the answer over, and nothing followed it.
+test("CliHostEvents.AToolCallThenAReplyOfNoTextIsAnEmptyAnswer", async () => {
+  const { body } = await answeredWith((id) => [
+    eventOf(id, "init"), eventOf(id, "reply", { text: "Let me look." }),
+    eventOf(id, "tool_seen", { call_id: "c1", tool: "Read", caller: "" }), eventOf(id, "tool_unrun", { call_id: "c1" }),
+    eventOf(id, "reply", { text: "" }), eventOf(id, "turn_end"),
+  ]);
+  assert.equal(body.finish_reason, "empty", `the turn that ended on nothing was filed as: ${body.finish_reason}`);
+  assert.equal(body.content, "");
+});
+
+// A pin: a reply with text still answers.
+test("CliHostEvents.AReplyWithTextStillAnswers", async () => {
+  const { body } = await answeredWith((id) => [eventOf(id, "init"), eventOf(id, "reply", { text: "hello" }), eventOf(id, "turn_end")]);
+  assert.equal(body.finish_reason, "stop");
+  assert.equal(body.content, "hello");
+});
+
+// Every line the CLI's process prints is logged raw at TRACE, stdout and stderr both, so a turn that came back empty shows the stream it
+// was read from. (The plugin runner's log has no trace level and files these lines at DEBUG.)
+test("CliHostEvents.EveryLineTheCliPrintsIsLoggedRaw", async () => {
+  const { logs } = await answeredWith((id) => [eventOf(id, "init"), eventOf(id, "reply", { text: "RAWMARK-7" }), eventOf(id, "turn_end")],
+    { logs: "trace", stderr: "STDERRMARK-9\n" });
+  const raw = logs.filter((line) => line.includes("RAWMARK-7") && line.includes("stdout"));
+  assert.ok(raw.length >= 1, `the stdout line was not logged raw:\n${logs.join("\n")}`);
+  assert.ok(logs.some((line) => line.includes("STDERRMARK-9") && line.includes("stderr")), `the stderr line was not logged raw:\n${logs.join("\n")}`);
 });
