@@ -356,6 +356,21 @@ test("CliHostCarry.ACarriedLineAskedForWhileATurnRunsIsHeldAndTakesATurnOfItsOwn
     assert.equal(await doneAfterSettle(rig, y), false, "the held request ended before its subagent did");
   }));
 
+// A subagent the CLI reports as failed (its task ended with a status other than completed) fails the call it was carried for, in the CLI's own
+// words: the words are the call's error, never its reply, and the answer holds no text.
+test("CliHostCarry.ASubagentThatFailedFailsItsCallWithItsWordsAndNeverRepliesWithThem", () =>
+  withHost(HOST, {}, async (rig) => {
+    const x = rig.call("chat", "TEXT-OF-X");
+    const proc = await rig.process(0);
+    await awaitTickets(proc, 1);
+    assert.ok((await rig.hook(0, spawnInput("Task", "general", `go ${distinct(ticketsOf(proc))[0]}`, "u1"))).allow);
+    proc.say([spawnedEvent("u1", "a1"), { name: "subagent_failed", caller: "a1", text: "ZERO-TOOLS-REFUSED" }, doneEvent("u1"), hostEnd()]);
+    const body = (await x).body;
+    assert.equal(body.finish_reason, "error", `a failed subagent ended its call as: ${body.finish_reason}`);
+    assert.ok(body.error.includes("ZERO-TOOLS-REFUSED"), `the CLI's words are not the call's error: ${body.error}`);
+    assert.equal(body.content, "", "the failure's words became the reply");
+  }));
+
 // ---- a start the host did not make -------------------------------------------------------------------------------------------
 
 /** The end of a turn the CLI began itself (a background subagent ended) although a line of the library was written before it. */
