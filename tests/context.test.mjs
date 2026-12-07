@@ -207,6 +207,66 @@ test("CliHostContext.LeftSegmentOnAKeptChannelRestarts", () =>
     assert.ok(!has(opening, "MEM-A"), `the CLI's next request holds a memory Beethoven removed: ${opening}`);
   }));
 
+/** A segment that rides the message it came with: the turn it was added to sends it, and no later one holds or sends it again. */
+const bound = (id, text) => ({ id, type: "Front", text, bound: true });
+
+// A bound segment never ends the conversation: the same id may come back with other words (a front that changed), and on a channel that
+// keeps its history the session goes on, the turn that added the new words sending them and no turn sending the old ones again.
+test("CliHostContext.ABoundSegmentNeverEndsTheConversation", () =>
+  withContext("message", false, async (rig) => {
+    const first = await rig.turn([message("system", "SYS"), message("user", "ONE-TEXT", [bound("front", "FRONT-ONE")])], 0);
+    // The front changes under the same id: the history's first message is now shown with the new words.
+    await rig.turn([message("system", "SYS"), message("user", "ONE-TEXT", [bound("front", "FRONT-TWO")]), message("assistant", first.content),
+                    message("user", "TWO-TEXT", [bound("front", "FRONT-TWO")])], 0);
+    assert.equal(rig.spawns(), 1, "a bound segment under a reused id ended the conversation");
+    const written = joined(rig.server(0));
+    assert.equal(countOf(written, "FRONT-ONE"), 1, `the first front was sent again: ${written}`);
+    assert.equal(countOf(written, "FRONT-TWO"), 1, `the changed front was not sent exactly once: ${written}`);
+    const opening = messageEnding(written, 0, "ONE-TEXT");
+    const next = messageEnding(written, opening.length, "TWO-TEXT");
+    assert.ok(has(opening, "FRONT-ONE"), opening);
+    assert.ok(has(next, "FRONT-TWO"), next);
+  }));
+
+// A bound segment that leaves the history (the message it rode is cut by the window) ends nothing either: the CLI holds it with its
+// message, and an unbound one would restart the session.
+test("CliHostContext.ABoundSegmentThatLeavesEndsNothing", () =>
+  withContext("message", false, async (rig) => {
+    const first = await rig.turn([message("system", "SYS"), message("user", "ONE-TEXT", [bound("front", "FRONT-ONE")])], 0);
+    await rig.turn([message("system", "SYS"), message("user", "ONE-TEXT"), message("assistant", first.content), message("user", "TWO-TEXT")], 0);
+    assert.equal(rig.spawns(), 1, "a bound segment that left ended the conversation");
+  }));
+
+// On an invocation channel (nothing stays in the CLI's history) a bound segment goes with its own turn only: an unbound one is carried
+// every turn it is live, a bound one is not.
+test("CliHostContext.ABoundSegmentIsSentOnceOnAnInvocationChannel", () =>
+  withContext("invocation", false, async (rig) => {
+    const first = await rig.turn([message("system", "SYS"), message("user", "ONE-TEXT", [bound("front", "FRONT-ONE")])], 0);
+    await rig.turn([message("system", "SYS"), message("user", "ONE-TEXT", [bound("front", "FRONT-ONE")]), message("assistant", first.content), message("user", "TWO-TEXT")], 0);
+    assert.ok(has(rig.contexts[0], "FRONT-ONE"), rig.contexts[0]);
+    assert.ok(!has(rig.contexts[1], "FRONT-ONE"), `a bound segment rode a later turn: ${rig.contexts[1]}`);
+  }));
+
+// Each turn sends only the bound segment it added, whatever the earlier turns' were, on a channel that keeps its history and on one
+// that does not.
+for (const channel of ["message", "invocation"]) {
+  test(`CliHostContext.EachTurnSendsOnlyItsOwnBoundSegment_On${channel === "message" ? "AMessage" : "AnInvocation"}Channel`, () =>
+    withContext(channel, false, async (rig) => {
+      const one = message("user", "ONE-TEXT", [bound("a", "BOUND-A")]);
+      const first = await rig.turn([message("system", "SYS"), one], 0);
+      const two = message("user", "TWO-TEXT", [bound("b", "BOUND-B")]);
+      const second = await rig.turn([message("system", "SYS"), one, message("assistant", first.content), two], 0);
+      const three = message("user", "THREE-TEXT", [bound("c", "BOUND-C")]);
+      await rig.turn([message("system", "SYS"), one, message("assistant", first.content), two, message("assistant", second.content), three], 0);
+      assert.equal(rig.spawns(), 1, channel);
+      const seen = channel === "message" ? joined(rig.server(0)) : rig.contexts.join(" | ");
+      for (const id of ["BOUND-A", "BOUND-B", "BOUND-C"]) assert.equal(countOf(seen, id), 1, `${channel}: ${id} was not sent exactly once: ${seen}`);
+      if (channel === "invocation") {
+        assert.ok(has(rig.contexts[2], "BOUND-C") && !has(rig.contexts[2], "BOUND-A") && !has(rig.contexts[2], "BOUND-B"), rig.contexts[2]);
+      }
+    }));
+}
+
 // The memories and findings of a served call come back through the after-tool hook of that call, and the call is not served
 // again to answer it.
 test("CliHostContext.AfterToolCarriesTheCallsMemories", () =>
