@@ -108,6 +108,9 @@ const routeEntry = (name, model, address = "", keyEnv = "", keyId = "") => ({
 
 const routesSetting = (...entries) => ({ routes: entries });
 
+/** What the engine says of the routes the roles use: the definitions a host starts with are the ones these name (and the call's own). */
+const rolesOn = (...entries) => ({ routes: entries.map((one) => ({ role: "file_worker", route: "", model: "small", provider: "", effort: "", tools: ["echo"], cache_lifetime_s: 300, ...one })) });
+
 /** The edit that takes "subagents" out of a process block's carries. */
 const dropSubagents = (facts) => { facts.process.carries = facts.process.carries.filter((one) => one !== "subagents"); };
 
@@ -124,6 +127,7 @@ async function withHost(vendorName, options, body) {
   const vendor = await loadVendor(vendorName, {
     edit: options.edit, settings: options.settings, programs: options.programs,
     librarySettings: options.library && { cli_host: options.library },
+    roleRoutes: options.roleRoutes,
   });
   const { engine } = vendor;
   const state = { verdict: { allow: true }, spawnVerdict: { allow: true }, opens: [], serves: [], spawns: [], dones: [], ended: [], bound: [] };
@@ -437,6 +441,7 @@ test("CliHostCarry.AModelThatIsOffIsNeitherARouteModelNorASubagent", () =>
 // so a carried call that names "<model>-low" finds its definition instead of being refused.
 test("CliHostCarry.ACarriedCallOnAnEffortIdFindsItsDefinition", () =>
   withHost(HOST, {
+    roleRoutes: rolesOn({ role: "reviewer", provider: HOST, model: "large-low" }, { role: "reviewer", provider: HOST, model: "large-high" }),
     edit: (facts) => {
       facts.effort_in_model_id = { low: "-low", high: "-high" };
       const model = (id, name, on) => ({ id, name, ...(on ? { on: true } : {}) });
@@ -456,7 +461,10 @@ test("CliHostCarry.ACarriedCallOnAnEffortIdFindsItsDefinition", () =>
 
 // Two routes at one address that hold different keys are two definitions: the key's fingerprint is part of what a definition is for.
 test("CliHostCarry.TwoKeyedRoutesAtOneAddressAreTwoDefinitions", () =>
-  withHost(HOST, { settings: routesSetting(routeEntry("far/id-one", "small", FAR, "BVN_ROUTE_KEY", "id-one"), routeEntry("far/id-two", "small", FAR, "BVN_ROUTE_KEY", "id-two")) }, async (rig) => {
+  withHost(HOST, {
+    settings: routesSetting(routeEntry("far/id-one", "small", FAR, "BVN_ROUTE_KEY", "id-one"), routeEntry("far/id-two", "small", FAR, "BVN_ROUTE_KEY", "id-two")),
+    roleRoutes: rolesOn({ role: "keyed", provider: HOST, route: "far/id-one" }, { role: "keyed", provider: HOST, route: "far/id-two" }),
+  }, async (rig) => {
     const chat = rig.call("chat", "TEXT-OF-C");
     const proc = await rig.process(0);
     await awaitTickets(proc, 1);
@@ -494,7 +502,7 @@ test("CliHostCarry.TheHostsOwnUsageCarriesTheRouteKeyOfTheHostsModel_ACarriedCal
 // runs as a subagent of the server's host session: the host is asked with a ticket, the start of the subagent is rewritten to the call's
 // own definition and prompt, its text comes back as the call's reply, and nothing waits for the other call.
 test("CliHostCarry.FixedFieldIsCarriedAsASubagent", () =>
-  withHost(SHARED, { settings: routesSetting(routeEntry("far/small", "small", FAR)) }, async (rig) => {
+  withHost(SHARED, { settings: routesSetting(routeEntry("far/small", "small", FAR)), roleRoutes: rolesOn({ provider: SHARED, route: "far/small" }) }, async (rig) => {
     const a = rig.call("", "A");
     const proc = await rig.process(0);
     await proc.awaitLines(1);
@@ -545,7 +553,10 @@ test("CliHostCarry.AnOrchestratorsSessionIsNamedOrchestratorInTheNews", () =>
 
 // A subagent carried for its address runs on a definition that carries the address, the model and the effort it was carried for.
 test("CliHostCarry.ACarriedSubagentRunsOnEveryFieldItWasCarriedFor", () =>
-  withHost(SHARED, { settings: routesSetting(routeEntry("hosted_echo_shared/small", "small"), routeEntry("far/small", "small", FAR)) }, async (rig) => {
+  withHost(SHARED, {
+    settings: routesSetting(routeEntry("hosted_echo_shared/small", "small"), routeEntry("far/small", "small", FAR)),
+    roleRoutes: rolesOn({ provider: SHARED, route: "far/small", effort: "high" }),
+  }, async (rig) => {
     const a = rig.call("", "A");
     const proc = await rig.process(0);
     await proc.awaitLines(1);
@@ -692,7 +703,7 @@ test("CliHostCarry.TheRoutesCallbackIsAskedOnlyWhenAHostIsMade", () =>
 // A sessions block that carries subagents starts its process with the subagent definitions, whoever starts it: a CLI that reads its agent
 // definitions only when it starts has every one of them from the first start, a plain call's included, one for each model its routes can ask for.
 test("CliHostCarry.ASessionsBlockThatCarriesSubagentsStartsWithTheirDefinitions", () =>
-  withHost(SHARED, {}, async (rig) => {
+  withHost(SHARED, { roleRoutes: rolesOn({ provider: SHARED, model: "small" }, { provider: SHARED, model: "large" }) }, async (rig) => {
     rig.call("", "PLAIN");
     await rig.process(0);
     const definitions = await rig.definitions(0, "request.json");
@@ -797,7 +808,7 @@ test("CliHostCarry.AServedProcessThatExitsLeavesNoRelayKeyOpen", () =>
 // The open of a server's host session is given the line asked of the host as its transcript as well as its opening, so a CLI that reads
 // either is written the same words.
 test("CliHostCarry.TheHostsOpenIsGivenItsLineAsTheTranscript", () =>
-  withHost(SHARED, { settings: routesSetting(routeEntry("far/small", "small", FAR)) }, async (rig) => {
+  withHost(SHARED, { settings: routesSetting(routeEntry("far/small", "small", FAR)), roleRoutes: rolesOn({ provider: SHARED, route: "far/small" }) }, async (rig) => {
     const a = rig.call("", "A");
     const proc = await rig.process(0);
     await proc.awaitLines(1);

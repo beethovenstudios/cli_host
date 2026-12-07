@@ -7,7 +7,7 @@
 import { runCli } from "plugin:cli_host/host.js";
 import * as vendor from "./lib/vendor.js";
 
-export const { start, stop, onProvide, onCapability } = runCli(vendor);
+export const { start, stop, onProvide, onCapability, onEvent } = runCli(vendor);
 
 export function onRequest(params) {
   const body = params !== null && typeof params === "object" && params.body !== null && typeof params.body === "object"

@@ -15,6 +15,7 @@
     "process": { "programs": ["shared_cli"], "max_live": 1, "per": "plugin" },
     "folder": {},
     "clock": {},
+    "events": { "hears": ["engine.role_routes"] },
     "usage": {},
     "config": {},
     "prompts": {},

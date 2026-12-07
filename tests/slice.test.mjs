@@ -207,7 +207,9 @@ test("CliHostSlice.AHookOnASharedProcessReachesTheAgentOfTheCallItNames", async 
 // A vendor whose one process hosts sessions starts with the definitions of its plugin's routes: the start request the vendor's
 // translator is given names a subagent for the route models small and large, and the translator's file of them holds both.
 test("CliHostSlice.AHostSessionStartsWithTheDefinitionsOfThePluginsRoutes", async () => {
-  const vendor = await loadVendor("hosted_echo_host");
+  // The roles' routes are what the engine says of them: a start defines the ones that are this plugin's, each with its role's tools.
+  const role = (model) => ({ role: "file_worker", route: "", model, provider: "hosted_echo_host", effort: "", tools: ["echo"], cache_lifetime_s: 300 });
+  const vendor = await loadVendor("hosted_echo_host", { roleRoutes: { routes: [role("small"), role("large")] } });
   const { engine } = vendor;
   try {
     // The plugin's routes list is its setting: the routes the registry told the library are what the start names.
