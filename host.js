@@ -32,6 +32,7 @@ import * as probe from "./lib/probe.js";
 import * as routes from "./lib/routes.js";
 import * as account from "./lib/account.js";
 import * as update from "./lib/update.js";
+import * as warm from "./lib/warm.js";
 
 /** The words of whatever was thrown, for a log line. */
 function describe(failure) {
@@ -134,6 +135,10 @@ export function runCli(vendor) {
     start: function (params) {
       facts.configure(params);
       conversation.configure(params);
+      // What the engine would use for chat now, for a plugin that loads after the last event: asked once, off the start.
+      Promise.resolve().then(warm.atLoad).catch(function (failure) {
+        console.warn("cli_host: " + facts.pluginId() + ": the routes of the roles were not asked: " + describe(failure));
+      });
     },
     stop: async function () {
       await conversation.shutdown();
@@ -144,6 +149,9 @@ export function runCli(vendor) {
     },
     onCapability: function (event) {
       reactor.dispatch(event);
+    },
+    onEvent: function (event) {
+      return warm.onEvent(event);
     },
   };
 }
