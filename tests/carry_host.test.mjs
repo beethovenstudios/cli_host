@@ -279,6 +279,29 @@ test("CliHostCarry.CarriedSubagentIsServedUnderItsRequester", () =>
     assert.equal(rig.spawns(), 1);
   }));
 
+// A tool call of the host's own conversation (it names no caller, or "main") is no carried agent's: it is refused with a reason the host
+// is told and served under no one, even while exactly one request is carried on the process and would be the only call to take it.
+test("CliHostCarry.ACallOfTheHostItselfIsNeverServedAsTheOneCarriedAgent", () =>
+  withHost(HOST, {}, async (rig) => {
+    const x = rig.call("chat", "TEXT-OF-X", { agent: "x" });
+    const proc = await rig.process(0);
+    await awaitTickets(proc, 1);
+    const started = await rig.hook(0, spawnInput("Task", "general", `go ${distinct(ticketsOf(proc))[0]}`, "u1"));
+    assert.ok(started.allow, started.reason);
+    await proc.say([spawnedEvent("u1", "a1")]);
+    const unnamed = await rig.hook(0, grepInput("needle", "h1", ""));
+    assert.equal(unnamed.allow, false, "the host's own call was served as the carried agent's");
+    assert.notEqual(String(unnamed.reason ?? ""), "", "the host was refused with no reason");
+    const named = await rig.hook(0, grepInput("needle", "h2", "main"));
+    assert.equal(named.allow, false, "the host's own call, named main, was served as the carried agent's");
+    assert.equal(rig.served("x"), 0, "a call of the host itself was served under the carried agent's grant");
+    const own = await rig.hook(0, grepInput("needle", "g1", "a1"));
+    assert.ok(own.allow, own.reason);
+    assert.equal(rig.served("x"), 1);
+    proc.say([deltaEvent("a1", "for x"), doneEvent("u1"), hostEnd()]);
+    assert.equal((await x).body.content, "for x");
+  }));
+
 // A start the host made for a ticket is a served call of the request that minted the ticket: when the CLI says that start ended, the
 // serve handler is told it is over (serve.done) under the agent of that request and on the relay key it came on, so no agent the host
 // carried is lost track of.
