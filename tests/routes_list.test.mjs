@@ -582,3 +582,22 @@ test("CliHostRoutes.AnImportOfAStyleBeethovenDoesNotBuildNeedsAFormat", () =>
     assert.ok(String(target.reason).includes("made_up_wire"), target.reason);
     assert.ok(String(target.reason).includes("format"), target.reason);
   }));
+
+// ---- a model only the refreshed list names ----------------------------------------------------------------------------------
+
+// A model the refreshed list marks on starts on though the facts' table never named it; one it does not mark is offered and starts off.
+test("CliHostRoutes.AModelTheRefreshedListMarksOnStartsOn", () =>
+  withRig("hosted_echo", { edit: (facts) => { noStatus(facts); facts.models = [modelEntry("big-low", "big", true)]; facts.effort_in_model_id = { low: "-low", high: "-high" }; } }, async ({ engine }) => {
+    engine.stateSeed("hosted_echo", "models", { models: [{ id: "fresh-low", name: "fresh", on: true }, { id: "fresh-high", name: "fresh", on: true }, { id: "stale-low", name: "stale" }] });
+    const routes = await routesOf(engine);
+    assert.ok(named(routes, "fresh"), `the list's model marked on has no route: ${keysOf(routes)}`);
+    assert.equal(named(routes, "stale"), undefined, `a model the list does not mark on started on: ${keysOf(routes)}`);
+  }));
+
+// The refresh keeps the on the translator reads, and no other member.
+test("CliHostRoutes.RefreshSavesTheOnTheTranslatorReads", () =>
+  withRig("hosted_echo", {}, async ({ engine }) => {
+    const outcome = await refreshWith(engine, '{"models":[{"id":"a","on":true},{"id":"b","on":false},{"id":"c","on":"yes"}]}');
+    assert.equal(outcome.code, "saved", outcome.detail);
+    assert.deepEqual(await engine.stateRead("hosted_echo", "models"), { models: [{ id: "a", on: true }, { id: "b" }, { id: "c" }] });
+  }));

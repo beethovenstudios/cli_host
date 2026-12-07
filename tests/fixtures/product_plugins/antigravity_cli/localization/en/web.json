@@ -3,10 +3,12 @@
         "web_antigravity_cli__program": "Antigravity program path",
         "web_antigravity_cli__program_help": "Full path of the agy program. Leave empty to find it by name in the usual install folders.",
         "web_antigravity_cli__routes": "Antigravity routes",
-        "web_antigravity_cli__routes_help": "The routes this plugin registers, one entry each. You do not need an entry to use Antigravity: once it is installed and signed in, its ticked models appear as routes by themselves; add an entry only to choose the model and effort of one route. An entry names the register it joins and the model, a shared name (gemini-3.8-flash) or a full id (gemini-3.8-flash-high). The effort is written into the model id; one the plugin does not know is warned about, and the CLI has the last word. Program, when set, is an absolute path to the agy program, tried before the plugin's own search. Delegate says this model can lead with Beethoven's delegates.",
+        "web_antigravity_cli__routes_help": "The routes this plugin registers, one entry each. You do not need an entry to use Antigravity: once it is installed and signed in, its ticked models appear as routes by themselves; add an entry only to choose the model and effort of one route. An entry names the register it joins and the model, a shared name (gemini-4-hydrogen) or a full id (gemini-4-hydrogen-high). The effort is written into the model id; one the plugin does not know is warned about, and the CLI has the last word. Program, when set, is an absolute path to the agy program, tried before the plugin's own search. Delegate says this model can lead with Beethoven's delegates.",
         "web_antigravity_cli__models_on": "Models Antigravity answers",
         "web_antigravity_cli__models_on_help": "A route is made only for a ticked model. The Gemini models are ticked at first; the Claude and GPT models start unticked. A model that first appears later starts unticked. Your own routes are kept whatever is ticked.",
         "web_antigravity_cli__allow_pay_as_you_go": "Allow pay as you go",
-        "web_antigravity_cli__allow_pay_as_you_go_help": "Use a model whose plan has lapsed, billed per use. Off: a model whose plan lapsed is not offered. Takes effect from the next load."
+        "web_antigravity_cli__allow_pay_as_you_go_help": "Use a model whose plan has lapsed, billed per use. Off: a model whose plan lapsed is not offered. Takes effect from the next load.",
+        "web_antigravity_cli__display_name": "Antigravity",
+        "web_antigravity_cli__notice": "This CLI keeps every conversation's transcript under your home folder, in ~/.gemini/antigravity-cli/brain/, and has no switch to turn that off. Any hooks of your own in ~/.gemini/config/hooks.json run after Beethoven's and have the last word over every call."
     }
 }

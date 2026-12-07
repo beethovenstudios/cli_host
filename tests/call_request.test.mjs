@@ -496,3 +496,17 @@ test("CliHostCall.TheServerModeCarriesTheRoutesAddressAndKey", () =>
     process.answer(process.callOf("ping"), "ok");
     assert.equal((await call).body.finish_reason, "stop");
   }));
+
+// A model only the refreshed list names (the table was written before it) still gets the id of the effort the call asks, an effort of the facts' suffixes
+// that the table's own ids lack (xhigh) included.
+test("CliHostCall.TheEffortAskedPicksTheIdOfAModelOnlyTheRefreshedListNames", () =>
+  withCall({ more: (facts) => { effortInIds(facts); facts.effort_in_model_id.xhigh = "-xhigh"; } }, async (rig) => {
+    rig.engine.stateSeed("hosted_echo", "models", { models: [{ id: "fresh-low", name: "fresh" }, { id: "fresh-high", name: "fresh" }, { id: "fresh-xhigh", name: "fresh" }] });
+    const call = rig.post("ping", { model: "fresh-low", effort: "xhigh" });
+    const child = await rig.child(0);
+    const request = await rig.request(0);
+    assert.equal(request.model, "fresh-xhigh");
+    assert.equal(request.effort, "", "the effort travels in the id");
+    rig.finishOnce(child, "pong");
+    assert.equal((await call).body.finish_reason, "stop");
+  }));

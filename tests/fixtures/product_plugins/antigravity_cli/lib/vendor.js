@@ -883,6 +883,21 @@ function serverAnswer(s, a) {
   return { events: out.events, stdin_lines: [], rpc: [], loopback: out.loopback, state: s };
 }
 
+// cliModels({stdout, exit_code}): the models `agy models` lists, {models: [{id, name}]}. Each model is one line, `<id><TAB><label>`; the id is
+// what --model takes (the effort is the end of it), the name the shared name: the id without its -low, -medium, -high or -xhigh (an id with none,
+// such as an orchestrator's, is its own name). A line that holds no tab and a failed command answer no model.
+export function cliModels(m) {
+  if (!m || m.exit_code !== 0 || typeof m.stdout !== "string") return { models: [] };
+  const models = [];
+  for (const line of m.stdout.split(/\r?\n/)) {
+    const cells = line.split("\t");
+    const id = cells.length >= 2 ? cells[0].trim() : "";
+    if (id === "" || /\s/.test(id) || models.some((one) => one.id === id)) continue;
+    models.push({ id, name: id.replace(/-(low|medium|high|xhigh)$/, "") });
+  }
+  return { models };
+}
+
 /** The version a program's version command printed: the first dotted number of its output, which is the version in
  *  every form the vendors print it ("codex-cli 0.170.0", "grok 1.0.89 (28be5bb1bf65) [stable]", "2.1.328 (Claude Code)"). */
 export function cliVersion(m) {
