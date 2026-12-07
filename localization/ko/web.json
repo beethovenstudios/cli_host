@@ -30,6 +30,7 @@
         "web_cli_host__process_broken_model": "{plugin} ({model}): 프로세스 {process}의 종료가 확인되지 않아, Beethoven을 다시 시작하거나 플러그인을 다시 불러오기 전에는 새 프로세스가 시작되지 않습니다",
         "web_cli_host__agent_joined": "{plugin}: {role}이(가) {route}에서 {how}(으)로 프로세스에 합류했습니다 (실행 중 {n})",
         "web_cli_host__agent_left": "{plugin}: {role}이(가) {route}의 프로세스에서 나갔습니다 (실행 중 {n})",
+        "web_cli_host__route_warming": "{plugin}: 첫 메시지 전에 채팅의 경로 {route}을(를) 준비하는 중입니다",
         "web_cli_host__as_session": "세션",
         "web_cli_host__as_subagent": "서브에이전트",
         "web_cli_host__auto_update": "CLI 업데이트",

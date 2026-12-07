@@ -30,6 +30,7 @@
         "web_cli_host__process_broken_model": "{plugin} ({model}): 其进程 {process} 从未报告退出，因此在你重启 Beethoven 或重新加载插件之前不会再启动进程",
         "web_cli_host__agent_joined": "{plugin}: {role} 以{how}的身份加入其在 {route} 上的进程 (承载 {n} 个)",
         "web_cli_host__agent_left": "{plugin}: {role} 已离开其在 {route} 上的进程 (承载 {n} 个)",
+        "web_cli_host__route_warming": "{plugin}: 在第一条消息之前预热聊天的路由 {route}",
         "web_cli_host__as_session": "会话",
         "web_cli_host__as_subagent": "子代理",
         "web_cli_host__auto_update": "更新 CLI",

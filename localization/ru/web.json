@@ -30,6 +30,7 @@
         "web_cli_host__process_broken_model": "{plugin} ({model}): процесс {process} так и не сообщил о завершении, поэтому новые процессы не запускаются, пока вы не перезапустите Beethoven или не перезагрузите плагин",
         "web_cli_host__agent_joined": "{plugin}: {role} входит в его процесс на {route} как {how} (выполняется: {n})",
         "web_cli_host__agent_left": "{plugin}: {role} покидает его процесс на {route} (выполняется: {n})",
+        "web_cli_host__route_warming": "{plugin}: маршрут чата {route} прогревается до первого сообщения",
         "web_cli_host__as_session": "сеанс",
         "web_cli_host__as_subagent": "субагент",
         "web_cli_host__auto_update": "Обновлять CLI",

@@ -30,6 +30,7 @@
         "web_cli_host__process_broken_model": "{plugin} ({model}): プロセス {process} の終了が確認できなかったため、Beethoven を再起動するかプラグインを再読み込みするまで新しいプロセスは起動しません",
         "web_cli_host__agent_joined": "{plugin}: {role} が {route} で {how} としてプロセスに加わりました (実行中 {n})",
         "web_cli_host__agent_left": "{plugin}: {role} が {route} のプロセスから抜けました (実行中 {n})",
+        "web_cli_host__route_warming": "{plugin}: 最初のメッセージの前にチャットのルート {route} を準備しています",
         "web_cli_host__as_session": "セッション",
         "web_cli_host__as_subagent": "サブエージェント",
         "web_cli_host__auto_update": "CLI を更新する",

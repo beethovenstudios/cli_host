@@ -30,6 +30,7 @@
         "web_cli_host__process_broken_model": "{plugin} ({model}): su proceso {process} nunca informó de su salida, así que no arranca ninguno hasta que reinicies Beethoven o recargues el plugin",
         "web_cli_host__agent_joined": "{plugin}: {role} se une a su proceso en {route} como {how} ({n} en curso)",
         "web_cli_host__agent_left": "{plugin}: {role} deja su proceso en {route} ({n} en curso)",
+        "web_cli_host__route_warming": "{plugin}: calentando la ruta {route} del chat antes de su primer mensaje",
         "web_cli_host__as_session": "una sesión",
         "web_cli_host__as_subagent": "un subagente",
         "web_cli_host__auto_update": "Actualizar las CLI",
