@@ -510,3 +510,20 @@ test("CliHostCall.TheEffortAskedPicksTheIdOfAModelOnlyTheRefreshedListNames", ()
     rig.finishOnce(child, "pong");
     assert.equal((await call).body.finish_reason, "stop");
   }));
+
+// A mode that names no context channel is sent each message's `content` as the host wrote it (its segments laid out by the host's one
+// flatten), not a join of its own: a message whose content differs from its words and segments joined reaches the vendor as the content.
+test("Call.ANoChannelModeSendsTheHostsJoinedContent", () =>
+  withCall({}, async (rig) => {
+    const message = {
+      role: "user", content: "HOST-JOINED-CONTENT", text: "own words",
+      segments: [{ id: "memory:note:1:1", subject_file: "", text: "segment words", place: "before" }],
+    };
+    const call = rig.post([message]);
+    const child = await rig.child(0);
+    const request = await rig.request(0);
+    assert.equal(request.messages.length, 1);
+    assert.equal(request.messages[0].content, "HOST-JOINED-CONTENT", "the library joined the message itself instead of sending the host's content");
+    rig.finishOnce(child, "pong");
+    assert.equal((await call).body.content, "pong");
+  }));
