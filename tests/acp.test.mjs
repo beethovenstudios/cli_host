@@ -80,3 +80,79 @@ globalThis.bvnCase = JSON.stringify({ told: last(told), neither: last(neither), 
   assert.equal(said.neither.reject_option, "");
   assert.deepEqual(said.unasked, ["init"], "a message with no request id was read as a request");
 });
+
+// The answer to the initialize request is kept: a process's state says whether its agent takes an embedded resource in a prompt
+// (promptCapabilities.embeddedContext), true only when the agent said so, false for an answer that says nothing of it.
+test("Acp.TheInitializeAnswerIsKept", async () => {
+  const { said } = await play(blockOf("grok_cli"), `
+const initialized = (result) => run({ sessions: {}, pending: {} }, [{ tag: "initialize", result }]).state.embedded_context;
+globalThis.bvnCase = JSON.stringify({
+  taken: initialized({ agentCapabilities: { promptCapabilities: { embeddedContext: true } } }),
+  declined: initialized({ agentCapabilities: { promptCapabilities: { embeddedContext: false } } }),
+  silent: initialized({ agentCapabilities: { promptCapabilities: {} } }),
+  bare: initialized({}),
+});
+`);
+  assert.equal(said.taken, true, "an agent that takes embedded context was not read as one");
+  assert.equal(said.declined, false);
+  assert.equal(said.silent, false);
+  assert.equal(said.bare, false, "an answer with no capabilities was not read as false");
+});
+
+// A mode that names a resource head and an agent that takes embedded context: the prompt is the head as a resource block that names
+// Beethoven's call as its source, then the words as a text block. An agent that does not take one gets one text block, the head before
+// the words, and one warning for the process naming the plugin. A turn with no head is one text block of the words.
+test("Acp.AHeadRidesAsAResourceWhereTheAgentTakesOne", async () => {
+  const { said, logged } = await play(blockOf("grok_cli"), `${SESSION_ANSWER}
+const given = { head: "HEAD", resource_head: true, plugin: "grok_cli" };
+const opened = (embedded, extra) => run(Object.assign(fresh(extra), embedded === undefined ? {} : { embedded_context: embedded }), [answer("c1")]);
+const promptOf = (read) => read.rpc.filter((request) => request.method === "session/prompt")[0].params.prompt;
+const sent = (state) => acp.sendMessage(state, "c1", "again", "", block, { head: "H2", resource_head: true, plugin: "grok_cli" }).rpc[0].params.prompt;
+const taken = opened(true, given);
+const declined = opened(false, given);
+globalThis.bvnCase = JSON.stringify({
+  taken: promptOf(taken),
+  takenLater: sent(taken.state),
+  declined: promptOf(declined),
+  declinedLater: sent(declined.state),
+  bare: promptOf(opened(true, {})),
+});
+`);
+  assert.deepEqual(said.taken, [{ type: "resource", resource: { uri: "beethoven:context/c1", mimeType: "text/plain", text: "HEAD" } },
+                                { type: "text", text: "go" }]);
+  assert.deepEqual(said.takenLater, [{ type: "resource", resource: { uri: "beethoven:context/c1", mimeType: "text/plain", text: "H2" } },
+                                     { type: "text", text: "again" }]);
+  assert.deepEqual(said.declined, [{ type: "text", text: "HEAD\n\ngo" }]);
+  assert.deepEqual(said.declinedLater, [{ type: "text", text: "H2\n\nagain" }]);
+  assert.deepEqual(said.bare, [{ type: "text", text: "go" }]);
+  const warned = logged.filter((line) => line.includes("[WARN ") && line.includes("grok_cli"));
+  assert.equal(warned.length, 1, `the process was warned ${warned.length} times, not once: ${logged.join("\n")}`);
+});
+
+// A turn whose session must be moved to another model and given an effort before its prompt keeps its head through the moves: the prompt
+// that follows the last answered move is the resource block of the head then the words. A move the agent refuses ends the turn, and the
+// session keeps no head for a later prompt.
+test("Acp.TheHeadSurvivesAModelSwitch", async () => {
+  const { said } = await play(blockOf("grok_cli"), `${SESSION_ANSWER}
+const moved = (call) => ({ tag: block.tags.switch + call, result: {
+  configOptions: [{ id: "model", currentValue: "m2", options: [{ value: "m1" }, { value: "m2" }] },
+                  { id: "reasoning_effort", currentValue: "high", options: [{ value: "high" }] }],
+  models: { currentModelId: "m2", availableModels: [{ modelId: "m1" }, { modelId: "m2" }] } } });
+const start = () => Object.assign(fresh({ model: "m2", effort: "high", head: "HEAD", resource_head: true, plugin: "grok_cli" }),
+                                  { model: "m1", embedded_context: true });
+const methods = (read) => read.rpc.map((request) => request.method);
+const ok = run(start(), [answer("c1"), moved("c1"), moved("c1")]);
+const refused = run(start(), [answer("c1"), { tag: block.tags.switch + "c1", error: { code: -1, message: "no" } }]);
+globalThis.bvnCase = JSON.stringify({
+  methods: methods(ok),
+  prompt: ok.rpc.filter((request) => request.method === "session/prompt").map((request) => request.params.prompt),
+  refusedMethods: methods(refused),
+  refusedHead: refused.state.sessions.S1 === undefined ? null : refused.state.sessions.S1.head ?? null,
+});
+`);
+  assert.deepEqual(said.methods, ["session/set_config_option", "session/set_config_option", "session/prompt"], "the session was not moved before its prompt");
+  assert.deepEqual(said.prompt, [[{ type: "resource", resource: { uri: "beethoven:context/c1", mimeType: "text/plain", text: "HEAD" } },
+                                  { type: "text", text: "go" }]], "the head did not reach the prompt after the moves");
+  assert.ok(!said.refusedMethods.includes("session/prompt"), "a refused move was followed by a prompt");
+  assert.equal(said.refusedHead, null, "a refused move left the head on the session");
+});
