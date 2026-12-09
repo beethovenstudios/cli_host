@@ -128,7 +128,7 @@ test("CliHostRoutes.TheModelListTheLoadReadMakesTheNextRoutes", () =>
     child.line('{"models":[{"id":"huge","name":"echo-huge","context":4096},{"id":"large"}]}');
     await endRun(engine, child);
     await settled(engine);
-    assert.deepEqual(await engine.stateRead("hosted_echo", "models"), { models: [{ id: "huge", name: "echo-huge", context: 4096 }, { id: "large" }] });
+    assert.deepEqual(await savedModels(engine), { models: [{ id: "huge", name: "echo-huge", context: 4096, usable: true }, { id: "large", usable: true }] });
     const routes = await routesOf(engine);
     assert.ok(named(routes, "echo-huge"), keysOf(routes));
     assert.ok(keyed(routes, "plugin:hosted_echo/large"), keysOf(routes));
@@ -184,6 +184,14 @@ test("CliHostRoutes.APluginThatNamesNoModelListIsAskedNone", () =>
     assert.equal(engine.spawned(), 0, "a command ran for a vendor that names no model list");
   }));
 
+/** The saved model list with the time the CLI listed taken out: the time is asserted a number above zero, the rest is returned for comparison. */
+async function savedModels(engine) {
+  const { listed_at_ms: listedAt, ...rest } = await engine.stateRead("hosted_echo", "models");
+  assert.equal(typeof listedAt, "number", "the saved list holds no read time");
+  assert.ok(listedAt > 0, "the saved list's read time is not set");
+  return rest;
+}
+
 /** Asks the account to refresh; the model-list command prints @p printed. Answers the refresh's outcome. */
 async function refreshWith(engine, printed) {
   const asked = engine.ask("account", "refresh", {});
@@ -202,7 +210,7 @@ test("CliHostRoutes.RefreshSavesTheListThePluginReadsIntoTheUserFolder", () =>
     const outcome = await refreshWith(engine, '{"models":["large","huge"]}');
     assert.equal(outcome.code, "saved", outcome.detail);
     assert.equal(outcome.detail, "2");
-    assert.deepEqual(await engine.stateRead("hosted_echo", "models"), { models: [{ id: "large" }, { id: "huge" }] });
+    assert.deepEqual(await savedModels(engine), { models: [{ id: "large", usable: true }, { id: "huge", usable: true }] });
   }));
 
 // A model the translator read with its name and its context is saved with both; an entry with no id, one given twice and a name or
@@ -213,7 +221,7 @@ test("CliHostRoutes.RefreshSavesTheNameAndTheContextTheTranslatorReads", () =>
       '{"models":[{"id":"huge","name":"echo-huge","context":4096},{"name":"nameless"},{"id":"huge"},{"id":"odd","name":7,"context":-1},"plain"]}');
     assert.equal(outcome.code, "saved", outcome.detail);
     assert.equal(outcome.detail, "3");
-    assert.deepEqual(await engine.stateRead("hosted_echo", "models"), { models: [{ id: "huge", name: "echo-huge", context: 4096 }, { id: "odd" }, { id: "plain" }] });
+    assert.deepEqual(await savedModels(engine), { models: [{ id: "huge", name: "echo-huge", context: 4096, usable: true }, { id: "odd", usable: true }, { id: "plain", usable: true }] });
   }));
 
 // A model list the translator cannot read is saved nowhere, and the answer says why, naming the vendor.
@@ -599,5 +607,65 @@ test("CliHostRoutes.RefreshSavesTheOnTheTranslatorReads", () =>
   withRig("hosted_echo", {}, async ({ engine }) => {
     const outcome = await refreshWith(engine, '{"models":[{"id":"a","on":true},{"id":"b","on":false},{"id":"c","on":"yes"}]}');
     assert.equal(outcome.code, "saved", outcome.detail);
-    assert.deepEqual(await engine.stateRead("hosted_echo", "models"), { models: [{ id: "a", on: true }, { id: "b" }, { id: "c" }] });
+    assert.deepEqual(await savedModels(engine), { models: [{ id: "a", on: true, usable: true }, { id: "b", usable: true }, { id: "c", usable: true }] });
+  }));
+
+
+// ---- what the models answer says of the CLI's listing -----------------------------------------------------------------------
+
+/** What a listing of two models prints: one usable and priced, one the plugin's filter marks unusable. */
+const LISTING = '{"models":[{"id":"big-low","name":"big","label":"Big (Low)","usable":true,"price":2.5,"price_in":1,"tasks":["text->text"]},' +
+                '{"id":"old-high","name":"old","label":"Old (High)","usable":false}]}';
+
+/** Facts of a plugin that declares the tasks of its listing, that its list is complete, and the effort words its ids end in. */
+const listingFacts = (facts) => {
+  facts.effort_in_model_id = { low: "-low", high: "-high" };
+  facts.listing_tasks = ["text-generation"];
+  facts.listing_complete = true;
+};
+
+// A list the CLI printed is stamped with when it was read, and the models answer says so beside what each id is: the name, the label,
+// whether it is usable, its prices, the modality the listing gave, the plugin's declared tasks and the effort its id ends in. The list is
+// the CLI's whole list: the id the plugin's filter marks unusable is there too.
+test("CliHostRoutes.ModelsAnswersWhenTheCliListedAndWhatEachIdIs", () =>
+  withRig("hosted_echo", { edit: listingFacts }, async ({ engine }) => {
+    const outcome = await refreshWith(engine, LISTING);
+    assert.equal(outcome.code, "saved", outcome.detail);
+    const answer = await engine.ask("account", "models", { wait_ms: 5000 }).then((reply) => reply.body);
+    assert.equal(typeof answer.listed_at_ms, "number", JSON.stringify(answer));
+    assert.ok(answer.listed_at_ms > 0, `a read list was not stamped: ${JSON.stringify(answer)}`);
+    assert.equal(answer.listing_complete, true, "the facts declare the list complete");
+    assert.deepEqual(answer.entries["big-low"], { name: "big", label: "Big (Low)", usable: true, price: 2.5, price_in: 1,
+                                                  tasks: ["text->text"], tasks_by_plugin: ["text-generation"], effort: "low" });
+    assert.ok(answer.entries["old-high"], `an unusable id was left out of the whole list: ${JSON.stringify(answer.entries)}`);
+    assert.equal(answer.entries["old-high"].usable, false);
+    assert.equal(answer.entries["old-high"].effort, "high");
+    const saved = await engine.stateRead("hosted_echo", "models");
+    assert.equal(typeof saved.listed_at_ms, "number", `the saved list holds no read time: ${JSON.stringify(saved)}`);
+    assert.ok(saved.listed_at_ms > 0, JSON.stringify(saved));
+  }));
+
+// The facts' table is no listing: with nothing read from the CLI the answer says it never listed and holds no entry, and a facts file
+// that does not call its list complete says so.
+test("CliHostRoutes.ModelsOfOnlyTheFactsTableSaysItNeverListed", () =>
+  withRig("hosted_echo", { edit: noStatus }, async ({ engine }) => {
+    const answer = (await engine.ask("account", "models", { wait_ms: 5000 })).body;
+    assert.equal(answer.listed_at_ms, 0, JSON.stringify(answer));
+    assert.deepEqual(answer.entries, {});
+    assert.equal(answer.listing_complete, false);
+    assert.ok(answer.models.length > 0, "the table's models are still offered");
+  }));
+
+// The routes are made of the usable entries only: the model the plugin's filter marks unusable is in the CLI's list and in the answer's
+// entries, and has no route though the person ticked it on.
+// "large" is ticked too because the facts' table names it: a load that brings no route reads no list, so the first ask needs a route of the table.
+test("CliHostRoutes.RoutesAreMadeOfTheUsableEntriesOnly", () =>
+  withRig("hosted_echo", { settings: modelsOn("large", "big-low", "old-high"), edit: edits(noStatusCommand, (facts) => { facts.listing_tasks = ["text-generation"]; }) }, async ({ engine }) => {
+    const { child } = await routesAndListing(engine);
+    child.line(LISTING);
+    await endRun(engine, child);
+    await settled(engine);
+    const routes = await routesOf(engine);
+    assert.ok(named(routes, "big"), `the usable listed model has no route: ${keysOf(routes)}`);
+    assert.equal(named(routes, "old"), undefined, `an unusable listed model has a route: ${keysOf(routes)}`);
   }));

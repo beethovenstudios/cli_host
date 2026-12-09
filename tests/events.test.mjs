@@ -377,3 +377,21 @@ test("CliHostEvents.EveryLineTheCliPrintsIsLoggedRaw", async () => {
   assert.ok(raw.length >= 1, `the stdout line was not logged raw:\n${logs.join("\n")}`);
   assert.ok(logs.some((line) => line.includes("STDERRMARK-9") && line.includes("stderr")), `the stderr line was not logged raw:\n${logs.join("\n")}`);
 });
+
+
+// A CLI's own words for a model that does not exist reach the end body as `gone`: the route is taken off for the run, where a plain failure only cools it.
+test("CliHostEvents.AnErrorEventsGoneReachesTheTurnEnd", async () => {
+  const { body } = await answeredWith((id) => [eventOf(id, "init"), eventOf(id, "error", { text: "model not found: made-up", gone: true }), eventOf(id, "turn_end")]);
+  assert.ok(failed(body));
+  assert.equal(body.gone, true, `an error event with gone must reach the end body: ${JSON.stringify(body)}`);
+  assert.ok(body.error.includes("model not found"), body.error);
+});
+
+// An error that is no "no such model" carries no `gone` member at all, and neither does a call that did not fail.
+test("CliHostEvents.AnErrorWithoutGoneAndASuccessCarryNoGoneMember", async () => {
+  const failing = await answeredWith((id) => [eventOf(id, "init"), eventOf(id, "error", { text: "model overloaded" }), eventOf(id, "turn_end")]);
+  assert.ok(failed(failing.body));
+  assert.equal(Object.prototype.hasOwnProperty.call(failing.body, "gone"), false, `a plain failure carried gone: ${JSON.stringify(failing.body)}`);
+  const fine = await answeredWith((id) => [eventOf(id, "init"), eventOf(id, "reply", { text: "hello" }), eventOf(id, "turn_end")]);
+  assert.equal(Object.prototype.hasOwnProperty.call(fine.body, "gone"), false, `a success carried gone: ${JSON.stringify(fine.body)}`);
+});
