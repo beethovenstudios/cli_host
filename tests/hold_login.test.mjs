@@ -59,7 +59,7 @@ async function withHold(options, body) {
   });
   const installs = [];
   engine.onExit("install", (frame) => new Promise((resolve) => {
-    installs.push({ plugin: frame.plugin, argv: frame.argv, finish: (code) => resolve({ code }) });
+    installs.push({ plugin: frame.plugin, argv: frame.argv, purpose: frame.purpose, finish: (code) => resolve({ code }) });
     engine.poke();
   }));
   const consoles = { opened: [], windows: [], closed: 0, early: 0 };
@@ -591,4 +591,28 @@ test("CliHostHold.TheKeptFolderIsNotFilledAfterAFailedUpdate", () =>
     assert.equal((await update.p).body.code, "update_failed");
     await rig.settle();
     assert.equal(rig.started.length, 1, "something beside the version ran after a failed update");
+  }));
+
+// The update the account's ask offers to the installer is offered as an update, so the user reads "Updating" and not "Installing".
+test("CliHostHold.TheUpdateTheAccountOffersReachesTheInstallerAsAnUpdate", () =>
+  withHold({ vendor: "hosted_echo", edit: keptUpdate }, async (rig) => {
+    const update = await rig.update();
+    await rig.awaitInstalls(1);
+    assert.equal(rig.installs[0].purpose, "update", "the account's update was offered as something other than an update");
+    rig.installs[0].finish(0);
+    await rig.awaitRuns(1);
+    await rig.finishRun("", 0);
+    await rig.awaitRuns(2);
+    await rig.finishRun("echo_cli 3.1.0", 0);
+    assert.equal((await update.p).body.code, "updated");
+  }));
+
+// The install the account's ask runs is an install: its command was minted for the user's question, not offered by the plugin.
+test("CliHostHold.TheInstallTheAccountAsksForReachesTheInstallerAsAnInstall", () =>
+  withHold({ vendor: "hosted_echo", edit: kept }, async (rig) => {
+    const install = await rig.install();
+    await rig.awaitInstalls(1);
+    assert.equal(rig.installs[0].purpose, "install", "the account's install was run as something other than an install");
+    await rig.engine.ask("account", "stop", { ask: await install.asked });
+    rig.installs[0].finish(0);
   }));

@@ -112,7 +112,7 @@ async function withUpdateVendor(setting, more, body) {
   const vendor = await loadVendor("hosted_echo_shared", { edit: withUpdater(more), librarySettings: setting ? { cli_host: { auto_update: setting } } : undefined });
   const installs = [];
   vendor.engine.onExit("install", (frame) => new Promise((resolve) => {
-    const run = { plugin: frame.plugin, argv: frame.argv, finish: (code) => resolve({ code }) };
+    const run = { plugin: frame.plugin, argv: frame.argv, purpose: frame.purpose, finish: (code) => resolve({ code }) };
     installs.push(run);
     vendor.engine.poke();
   }));
@@ -213,6 +213,7 @@ test("CliHostUpdateAtLoad.AnAnswerOnGivenLaterRunsTheUpdateThenAndTheListIsReadO
     const runs = await awaitRuns(1);
     assert.equal(runs[0].plugin, "hosted_echo_shared");
     assert.deepEqual(runs[0].argv, UPDATE_ARGV, "the installer ran another command than the one shown");
+    assert.equal(runs[0].purpose, "update", "the load's update was offered to the installer as something other than an update");
     assert.equal((await engine.settings("cli_host")).values.auto_update, "on");
     await finishInstall(engine, runs[0], 0);
     const again = await engine.nextSpawn();
