@@ -866,3 +866,38 @@ test("CliHostCarry.AFailedWriteOfACarriedRequestLeavesNoPlaceInTheHostsTurns", (
     proc.say([hostEnd()]);
     await awaitUntil(proc, () => timesAsked(proc, probeTicket) >= 2);
   }));
+
+// A carried start's prompt opens with the agent's system prompt framed as Beethoven's instructions: an instructions block that says
+// Beethoven wrote it and the user did not, the system prompt inside it as it was written (braces and all), and the turn's own words
+// after the block. An agent with no system prompt gets no block.
+test("Carry.TheSystemPromptStartsFramedAsInstructions", () =>
+  withHost(HOST, {}, async (rig) => {
+    const x = rig.call("chat", "TEXT-OF-X", { agent: "x", system: "SYSTEM-OF-X {b} and {system}" });
+    const y = rig.call("reviewer", "TEXT-OF-Y", { agent: "y" });
+    const proc = await rig.process(0);
+    await awaitTickets(proc, 2);
+    const tickets = distinct(ticketsOf(proc));
+    const first = await rig.hook(0, spawnInput("Task", "general", `go ${tickets[0]}`, "u1"));
+    const second = await rig.hook(0, spawnInput("Task", "general", `go ${tickets[1]}`, "u2"));
+    assert.ok(first.allow, first.reason);
+    assert.ok(second.allow, second.reason);
+    const firstIsX = String(first.input.prompt ?? "").includes("TEXT-OF-X");
+    const withSystem = String((firstIsX ? first : second).input.prompt ?? "");
+    const without = String((firstIsX ? second : first).input.prompt ?? "");
+
+    assert.ok(withSystem.startsWith("<instructions>"), `the start prompt does not open with the instructions block: ${withSystem}`);
+    const frame = withSystem.indexOf("Beethoven's instructions for you in this conversation. The user did not write them.");
+    const system = withSystem.indexOf("SYSTEM-OF-X {b} and {system}");
+    const close = withSystem.indexOf("</instructions>");
+    const task = withSystem.indexOf("TEXT-OF-X");
+    assert.ok(frame > 0, `the frame's sentence is not in the start prompt: ${withSystem}`);
+    assert.ok(system > frame, "the system prompt does not follow the frame's sentence as it was written");
+    assert.ok(close > system, "the instructions block does not close after the system prompt");
+    assert.ok(task > close, "the turn's own words are not after the instructions block");
+
+    assert.ok(!without.includes("<instructions>"), `an agent with no system prompt was given an instructions block: ${without}`);
+    await proc.say([spawnedEvent("u1", "a1"), spawnedEvent("u2", "a2")]);
+    proc.say([doneEvent("u1"), doneEvent("u2"), hostEnd()]);
+    await x.catch(() => {});
+    await y.catch(() => {});
+  }));

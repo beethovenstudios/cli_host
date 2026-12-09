@@ -41,3 +41,19 @@ test("CoordinatorCorpus.EveryWritersSystemWordsSayARefusedTestChangeGoesBackToTh
   assert.ok(writer, "the CLI writer's section is missing");
   assert.ok(writer.text.includes("send the request back to your coordinator"), writer.text);
 });
+
+// The carried system prompt's frame is a section of the library's own file, for every CLI, with a place for the system prompt; and it is
+// one of the sections a host session needs, so a library started without it carries no subagent rather than starting one whose
+// system prompt would be an empty string.
+test("Prompts.TheCarriedSystemSectionIsAHostSection", () => {
+  const framed = section("cli_host.carried_system");
+  assert.ok(framed, "the section 'cli_host.carried_system' is missing");
+  assert.match(framed.head, /agents="cli"/, "the carried system section is not for CLI agents");
+  assert.ok(framed.text.includes("{system}"), `the section has no place for the system prompt: ${framed.text}`);
+  assert.ok(/instructions/.test(framed.text), "the section does not frame the system prompt as instructions");
+  const facts = libraryFile("lib/facts.js");
+  const listed = facts.slice(facts.indexOf("const HOST_SECTIONS"), facts.indexOf("];", facts.indexOf("const HOST_SECTIONS")));
+  assert.ok(listed.includes('"cli_host.carried_system"'), `HOST_SECTIONS does not name the carried system section: ${listed}`);
+  const subagent = section("cli_host.subagent");
+  assert.ok(subagent && subagent.text.includes("instructions"), "the subagent's paragraph does not tell the agent to follow Beethoven's instructions block");
+});
