@@ -804,6 +804,25 @@ test("CliHostRoutes.ModelsOfOnlyTheFactsTableSaysItNeverListed", () =>
     assert.ok(answer.models.length > 0, "the table's models are still offered");
   }));
 
+// A listing time that is kept is the answer's listing time, whatever the saved list holds: a CLI that listed and printed no model leaves a
+// saved list with no entries, and the account still says when it listed (the engine's drift check reads that time to decide whether to list again).
+test("CliHostRoutes.ModelsAnswersTheKeptListingTimeOfAListWithNoEntries", () =>
+  withRig("hosted_echo", { edit: noStatus }, async ({ engine }) => {
+    const listedAt = Date.now() - 4 * HOUR_MS;
+    engine.stateSeed("hosted_echo", "models", { models: [], listed_at_ms: listedAt });
+    const answer = (await engine.ask("account", "models", { wait_ms: 5000 })).body;
+    assert.equal(answer.listed_at_ms, listedAt, `the kept listing time was not answered: ${JSON.stringify(answer)}`);
+  }));
+
+// A saved list that holds no listing time answers 0, entries or not. (A pin: it holds today; the change that breaks it is answering the
+// current time, or any other number, when no time is kept.)
+test("CliHostRoutes.ModelsAnswersZeroWhenNoListingTimeIsKept", () =>
+  withRig("hosted_echo", { edit: noStatus }, async ({ engine }) => {
+    engine.stateSeed("hosted_echo", "models", { models: [{ id: "large", usable: true }] });
+    const answer = (await engine.ask("account", "models", { wait_ms: 5000 })).body;
+    assert.equal(answer.listed_at_ms, 0, JSON.stringify(answer));
+  }));
+
 // The routes are made of the usable entries only: the model the plugin's filter marks unusable is in the CLI's list and in the answer's
 // entries, and has no route though the person ticked it on.
 // "large" is ticked too because the facts' table names it: a load that brings no route reads no list, so the first ask needs a route of the table.
