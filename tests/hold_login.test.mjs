@@ -62,7 +62,7 @@ async function withHold(options, body) {
     installs.push({ plugin: frame.plugin, argv: frame.argv, purpose: frame.purpose, finish: (code) => resolve({ code }) });
     engine.poke();
   }));
-  const consoles = { opened: [], windows: [], closed: 0, early: 0 };
+  const consoles = { opened: [], windows: [], closed: 0, early: [] };
   engine.onExit("console", (frame) => {
     if (frame.op === "start") {
       consoles.opened.push({ program: frame.program, args: frame.args });
@@ -70,7 +70,7 @@ async function withHold(options, body) {
       return { ok: true };
     }
     // The window closed before the library began to wait for it: the wait ends at once.
-    if (consoles.early > 0) { consoles.early -= 1; return {}; }
+    if (consoles.early.length > 0) return consoles.early.shift();
     return new Promise((resolve) => { consoles.windows.push(resolve); });
   });
   let finished = 0;
@@ -100,12 +100,12 @@ async function withHold(options, body) {
     },
     awaitInstalls: (count) => engine.changed(() => installs.length >= count, `${count} installer run(s)`),
     awaitOpened: (count) => engine.changed(() => consoles.opened.length >= count, `${count} console(s) opened`),
-    /** The login window closes. */
-    closeWindow() {
+    /** The login window closes; @p how is what the host's wait is answered with (`{ended, code}`), none for a console nobody watches. */
+    closeWindow(how = {}) {
       consoles.closed += 1;
       const waiting = consoles.windows.splice(0);
-      if (waiting.length === 0) consoles.early += 1;
-      for (const one of waiting) one({});
+      if (waiting.length === 0) consoles.early.push(how);
+      for (const one of waiting) one(how);
     },
     /** How many short commands were started with @p arg among their arguments. */
     runsWith: (arg) => runs.filter((one) => one.argv.includes(arg)).length,
@@ -368,6 +368,55 @@ test("CliHostHold.ALoginForARoutesProgramOpensTheGrantedProgramFoundAtIt", () =>
     assert.equal(rig.consoles.opened[0].program, program, "the console did not open the program the route's program found");
     assert.deepEqual(rig.consoles.opened[0].args, ["login"]);
     rig.closeWindow();
+    assert.equal((await login.p).body.code, "login_opened", (await login.p).body.detail);
+  }));
+
+// A login whose program the machine does not have is answered not_installed, naming the program; no console opens.
+test("CliHostHold.ALoginForAProgramTheMachineLacksIsToldNotInstalled", () =>
+  withHold({ programs: {} }, async (rig) => {
+    const answered = (await (await rig.login()).p).body;
+    assert.equal(answered.code, "not_installed", JSON.stringify(answered));
+    assert.ok(answered.detail.includes("shared_cli"), `the answer did not name the program: ${answered.detail}`);
+    assert.deepEqual(rig.consoles.opened, [], "a login opened a console for a program that is not there");
+  }));
+
+// A login console that exited with a code other than 0 is told login_failed with that code.
+test("CliHostHold.ALoginThatExitedWithACodeIsToldFailedWithTheCode", () =>
+  withHold({}, async (rig) => {
+    const login = await rig.login();
+    await rig.awaitOpened(1);
+    rig.closeWindow({ ended: "exited", code: 3 });
+    const answered = (await login.p).body;
+    assert.equal(answered.code, "login_failed", JSON.stringify(answered));
+    assert.ok(answered.detail.includes("code 3"), `the answer did not name the code: ${answered.detail}`);
+  }));
+
+// A login whose window was closed by the user before the login ended is told login_failed, in the closed words.
+test("CliHostHold.ALoginWhoseTabWasClosedIsToldFailed", () =>
+  withHold({}, async (rig) => {
+    const login = await rig.login();
+    await rig.awaitOpened(1);
+    rig.closeWindow({ ended: "closed" });
+    const answered = (await login.p).body;
+    assert.equal(answered.code, "login_failed", JSON.stringify(answered));
+    assert.ok(answered.detail.includes("closed before it ended"), `the answer did not say the tab was closed: ${answered.detail}`);
+  }));
+
+// A login console that exited with code 0 is told login_opened.
+test("CliHostHold.ALoginThatExitedWithCodeZeroIsToldOpened", () =>
+  withHold({}, async (rig) => {
+    const login = await rig.login();
+    await rig.awaitOpened(1);
+    rig.closeWindow({ ended: "exited", code: 0 });
+    assert.equal((await login.p).body.code, "login_opened", (await login.p).body.detail);
+  }));
+
+// A console nobody watches ends with no `ended`: the login is told login_opened.
+test("CliHostHold.ALoginWhoseEndWasNotWatchedIsToldOpened", () =>
+  withHold({}, async (rig) => {
+    const login = await rig.login();
+    await rig.awaitOpened(1);
+    rig.closeWindow({});
     assert.equal((await login.p).body.code, "login_opened", (await login.p).body.detail);
   }));
 
