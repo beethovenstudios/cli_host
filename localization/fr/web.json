@@ -37,6 +37,8 @@
         "web_cli_host__auto_update_help": "Si ce plugin met à jour les CLI qu'il lance : demander à chaque fois, toujours ou jamais.",
         "web_cli_host__update_every_h": "Heures entre les mises à jour",
         "web_cli_host__update_every_h_help": "Nombre d'heures entre deux vérifications d'une CLI plus récente (1 à 720).",
+        "web_cli_host__models_every_h": "Heures entre deux listes de modèles",
+        "web_cli_host__models_every_h_help": "Combien d'heures un démarrage garde les modèles qu'il a listés avant de les lister à nouveau (1 à 720). Une actualisation et une mise à jour les listent toujours.",
         "web_cli_host__plan_lapsed_call_fmt": "Le forfait {plan} a expiré le {day} (un appel l'a signalé)",
         "web_cli_host__plan_lapsed_status_fmt": "Le forfait {plan} a expiré le {day} (son état l'a signalé)",
         "web_cli_host__plan_lapsed_call_no_day_fmt": "Le forfait {plan} a expiré (un appel l'a signalé)",

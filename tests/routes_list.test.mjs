@@ -166,6 +166,154 @@ test("CliHostRoutes.AModelListThatCannotBeStartedKeepsTheTableAndWarnsOnce", () 
     assert.equal(warns(await engine.logTake(), "hosted_echo", "keeps the model list it had"), 1, "no single WARN named the plugin and said its list is kept");
   }));
 
+// ---- how often the model list is read ------------------------------------------------------------------------------------
+
+const HOUR_MS = 3600000;
+
+/** Keeps a model list of the one model "large" as read @p hours hours ago, as the plugin saved it. */
+const keepListRead = (engine, hours) =>
+  engine.stateSeed("hosted_echo", "models", { models: [{ id: "large", usable: true }], listed_at_ms: Date.now() - hours * HOUR_MS });
+
+/** Records every child the plugin spawns, in order. With @p printed each child prints it and ends at once, so a listing that runs
+ *  is answered whenever the plugin asks it. Answers the recorded children. */
+function trackSpawns(engine, printed) {
+  const ran = [];
+  engine.onExit("spawn", (child) => {
+    ran.push(child);
+    if (printed !== undefined) {
+      child.line(printed);
+      child.exit(0);
+    }
+  });
+  return ran;
+}
+
+/** Asks a Refresh and answers its outcome. Every listing the plugin started before it has its spawn recorded by the time this answers:
+ *  the Refresh's own command is spawned, answered and told after them. */
+const refreshed = async (engine) => (await engine.ask("account", "refresh", {})).body;
+
+/** The text of the log lines of @p logs (any level) that hold every one of @p words. */
+const told = (logs, ...words) => logs.filter((line) => words.every((word) => line.includes(word)));
+
+// A load whose kept list was read less than models_every_h hours ago (24 by default) starts no model-list command, and its routes
+// are made of the kept list.
+test("CliHostRoutes.ALoadInsideModelsEveryHReadsNoModelList", () =>
+  withRig("hosted_echo", { edit: noStatusCommand }, async ({ engine }) => {
+    const ran = trackSpawns(engine, '{"models":["large"]}');
+    keepListRead(engine, 1);
+    const routes = await routesOf(engine);
+    assert.equal((await refreshed(engine)).code, "saved");
+    assert.equal(ran.length, 1, `a load read the model list it had read an hour before: ${ran.length} commands ran, the Refresh's is the one`);
+    assert.equal(routes.length, 1, `the kept list did not make the routes: ${keysOf(routes)}`);
+  }));
+
+// A load whose kept list is older than models_every_h hours reads it again. (A pin: the load reads today, whatever the age; the one-line
+// change that breaks it is a gate that never lets a load read.)
+test("CliHostRoutes.ALoadPastModelsEveryHReadsTheModelList", () =>
+  withRig("hosted_echo", { edit: noStatusCommand }, async ({ engine }) => {
+    keepListRead(engine, 25);
+    const { child } = await routesAndListing(engine);
+    child.line('{"models":["large","huge"]}');
+    await endRun(engine, child);
+    await settled(engine);
+    assert.equal((await savedModels(engine)).models.length, 2, "the list the old load read was not saved");
+  }));
+
+// The hours are the library's setting models_every_h: a list 25 hours old is kept when the setting says 48.
+test("CliHostRoutes.ALoadReadsAsOftenAsModelsEveryHSays", async () => {
+  const vendor = await loadVendor("hosted_echo", { edit: noStatusCommand, librarySettings: { cli_host: { models_every_h: 48 } } });
+  try {
+    const ran = trackSpawns(vendor.engine, '{"models":["large"]}');
+    keepListRead(vendor.engine, 25);
+    await routesOf(vendor.engine);
+    assert.equal((await refreshed(vendor.engine)).code, "saved");
+    assert.equal(ran.length, 1, `a load read a list younger than the setting's hours: ${ran.length} commands ran, the Refresh's is the one`);
+  } finally {
+    vendor.engine.stop();
+  }
+});
+
+// A person's Refresh reads whatever the kept list's age. (A pin: refresh is not gated today; the change that breaks it is gating it.)
+test("CliHostRoutes.ARefreshReadsWhateverTheKeptListsAge", () =>
+  withRig("hosted_echo", {}, async ({ engine }) => {
+    keepListRead(engine, 1);
+    const outcome = await refreshWith(engine, '{"models":["large","huge"]}');
+    assert.equal(outcome.code, "saved", outcome.detail);
+    assert.equal(outcome.detail, "2");
+  }));
+
+// A finished update reads the model list whatever the kept list's age: nothing is read at the load, and the list is read once after
+// the update.
+test("CliHostRoutes.AnUpdateReadsTheModelListWhateverTheKeptListsAge", async () => {
+  const edit = (facts) => {
+    facts.update_args = ["selfupdate"];
+    facts.update_auto = true;
+    facts.list_models_args = ["models"];
+    facts.status_args = [];
+    facts.usage_args = [];
+    facts.version_args = [];
+  };
+  const vendor = await loadVendor("hosted_echo_shared", { edit, librarySettings: { cli_host: { auto_update: "on" } } });
+  const { engine } = vendor;
+  const installs = [];
+  engine.onExit("install", (frame) => new Promise((resolve) => {
+    installs.push({ finish: (code) => resolve({ code }) });
+    engine.poke();
+  }));
+  try {
+    engine.logStart("trace");
+    const ran = trackSpawns(engine);
+    engine.stateSeed("hosted_echo_shared", "models", { models: [{ id: "large", usable: true }], listed_at_ms: Date.now() - HOUR_MS });
+    assert.equal((await engine.approve("shared_cli", ["selfupdate"])).ok, true);
+    await engine.routes(5000);
+    await engine.changed(() => installs.length >= 1, "the update's installer run");
+    assert.equal(ran.length, 0, "the load read a list it had read an hour before");
+    const before = engine.told.length + 1;
+    installs[0].finish(0);
+    await engine.awaitTold(before);
+    const again = await engine.nextSpawn();
+    assert.ok(again.argv.includes("models"), "the model list was not read after the update");
+    await endRun(engine, again);
+    assert.ok(told(await engine.logTake(), "hosted_echo_shared", "asked by update").length >= 1, "the read after the update did not tell it asked for it");
+  } finally {
+    engine.stop();
+  }
+});
+
+// A read asked while another runs joins it: the load's listing asked while a Refresh's command runs starts no second command, and the
+// Refresh answers the outcome of the one read.
+test("CliHostRoutes.TwoAsksAtOnceRunOneListing", () =>
+  withRig("hosted_echo", { edit: noStatusCommand }, async ({ engine }) => {
+    const ran = trackSpawns(engine);
+    const asked = engine.ask("account", "refresh", {});
+    const child = await engine.nextSpawn();
+    assert.ok(child.argv.includes("models"), `the refresh ran no model-list command: ${JSON.stringify(child.argv)}`);
+    await routesOf(engine);
+    child.line('{"models":["large","huge"]}');
+    await endRun(engine, child);
+    const outcome = (await asked).body;
+    assert.equal(outcome.code, "saved", outcome.detail);
+    assert.equal(outcome.detail, "2");
+    await settled(engine);
+    assert.equal(ran.length, 1, `a second model-list command ran while the first was running: ${ran.length} commands ran`);
+  }));
+
+// Each read tells at TRACE who asked for it: the load's own listing says load, a Refresh says refresh.
+test("CliHostRoutes.EachListingTellsWhoAskedForIt", () =>
+  withRig("hosted_echo", { edit: noStatusCommand }, async ({ engine }) => {
+    engine.logStart("trace");
+    const { child } = await routesAndListing(engine);
+    child.line('{"models":["large"]}');
+    await endRun(engine, child);
+    await settled(engine);
+    const first = await engine.logTake();
+    assert.equal(told(first, "hosted_echo", "asked by load").length, 1, "the load's listing did not tell it was asked by the load");
+    assert.equal(told(first, "asked by refresh").length, 0);
+    await refreshWith(engine, '{"models":["large"]}');
+    const second = await engine.logTake();
+    assert.equal(told(second, "hosted_echo", "asked by refresh").length, 1, "the refresh did not tell it was asked by a refresh");
+  }));
+
 // A CLI that is logged out brings no route and is not asked its models; the one command it runs is its status.
 test("CliHostRoutes.ALoggedOutCliIsNotAskedItsModels", () =>
   withRig("hosted_echo", {}, async ({ engine }) => {

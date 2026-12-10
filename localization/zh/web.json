@@ -37,6 +37,8 @@
         "web_cli_host__auto_update_help": "此插件是否更新其运行的 CLI:每次询问、始终更新或从不更新。",
         "web_cli_host__update_every_h": "更新间隔(小时)",
         "web_cli_host__update_every_h_help": "两次检查更新版 CLI 之间相隔的小时数(1 到 720)。",
+        "web_cli_host__models_every_h": "模型列表间隔（小时）",
+        "web_cli_host__models_every_h_help": "启动时保留上次获取的模型列表多少小时，之后才重新获取（1 到 720）。刷新和更新总会重新获取。",
         "web_cli_host__plan_lapsed_call_fmt": "套餐 {plan} 已于 {day} 失效（由一次调用报告）",
         "web_cli_host__plan_lapsed_status_fmt": "套餐 {plan} 已于 {day} 失效（由其状态报告）",
         "web_cli_host__plan_lapsed_call_no_day_fmt": "套餐 {plan} 已失效（由一次调用报告）",

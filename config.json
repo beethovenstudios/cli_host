@@ -67,5 +67,12 @@
     "help_key": "web_cli_host__update_every_h_help",
     "min": 1,
     "max": 720
+  },
+  "models_every_h": {
+    "value": 24,
+    "label_key": "web_cli_host__models_every_h",
+    "help_key": "web_cli_host__models_every_h_help",
+    "min": 1,
+    "max": 720
   }
 }

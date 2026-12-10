@@ -37,6 +37,8 @@
         "web_cli_host__auto_update_help": "이 플러그인이 실행하는 CLI를 업데이트할지 여부: 매번 묻기, 항상, 안 함.",
         "web_cli_host__update_every_h": "업데이트 간격(시간)",
         "web_cli_host__update_every_h_help": "새 CLI를 확인하는 간격의 시간 수(1~720).",
+        "web_cli_host__models_every_h": "모델 목록 간격(시간)",
+        "web_cli_host__models_every_h_help": "시작할 때 이전에 불러온 모델 목록을 몇 시간 동안 유지할지 정합니다(1~720). 새로 고침과 업데이트는 항상 목록을 불러옵니다.",
         "web_cli_host__plan_lapsed_call_fmt": "{plan} 요금제가 {day}에 만료되었습니다(호출이 알려 줌)",
         "web_cli_host__plan_lapsed_status_fmt": "{plan} 요금제가 {day}에 만료되었습니다(상태가 알려 줌)",
         "web_cli_host__plan_lapsed_call_no_day_fmt": "{plan} 요금제가 만료되었습니다(호출이 알려 줌)",

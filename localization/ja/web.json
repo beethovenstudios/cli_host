@@ -37,6 +37,8 @@
         "web_cli_host__auto_update_help": "このプラグインが起動する CLI を更新するかどうか。毎回確認、常に更新、更新しない。",
         "web_cli_host__update_every_h": "更新の間隔(時間)",
         "web_cli_host__update_every_h_help": "新しい CLI を確認する間隔の時間数(1 から 720)。",
+        "web_cli_host__models_every_h": "モデル一覧の間隔（時間）",
+        "web_cli_host__models_every_h_help": "起動時に、前回の一覧を何時間保つかを指定します（1〜720）。再読み込みと更新のときは常に一覧を取得します。",
         "web_cli_host__plan_lapsed_call_fmt": "プラン {plan} は {day} に失効しました（呼び出しが知らせました）",
         "web_cli_host__plan_lapsed_status_fmt": "プラン {plan} は {day} に失効しました（ステータスが知らせました）",
         "web_cli_host__plan_lapsed_call_no_day_fmt": "プラン {plan} は失効しました（呼び出しが知らせました）",
