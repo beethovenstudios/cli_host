@@ -507,6 +507,119 @@ test("CliHostRoutes.TheStatusStateIsNoModeWhenNoModeIsProven", () =>
     assert.equal(await stateOf(engine), "no_mode");
   }));
 
+// ---- a program nowhere: the status says so by itself ----------------------------------------------------------------------------
+
+/** Where a program installed after the case began is found: the vendor's program setting names it, and no program is pinned to a path. */
+const INSTALLED_AT = "/opt/echo/echo_cli";
+
+/** The facts of a vendor none of whose modes is proven. */
+const nothingProven = (facts) => { for (const mode of Object.values(facts.modes)) mode.served = "unproven"; };
+
+// The status looks for the program itself: with the program nowhere and no routes ask made, it answers not_installed, and still offers the
+// install and the login (the panel greys the login out).
+test("CliHostRoutes.TheStatusOfAProgramNowhereIsNotInstalledBeforeAnyRoutesAsk", () =>
+  withRig("hosted_echo", { programs: {} }, async ({ engine }) => {
+    const status = (await engine.ask("account", "status", {})).body;
+    assert.equal(status.state, "not_installed", "the status did not look for its program");
+    assert.equal(status.install, true);
+    assert.equal(status.login, true);
+  }));
+
+// A vendor whose routes ask stops at no_mode never looks for its program there: the status still says the program is not installed.
+test("CliHostRoutes.TheStatusIsNotInstalledWhereTheRoutesAskStoppedAtNoMode", () =>
+  withRig("hosted_echo", { programs: {}, edit: nothingProven }, async ({ engine }) => {
+    await routesOf(engine);
+    assert.equal(await stateOf(engine), "not_installed", "the status answered the routes ask's no_mode for a program that is nowhere");
+  }));
+
+/**
+ * The host's module ops of a script that runs the probe in the plugin's module world on hosted_echo's facts: the facts file, an
+ * empty plan state, the installer started, and `process.locate` answering nothing the first time it is asked and @p INSTALLED_AT
+ * every time after (the program is installed between the first look and the second). Answers what was asked.
+ */
+function programAppearsAfterTheFirstLook(engine) {
+  const seen = { locate: [], other: [] };
+  const ok = (result = {}) => ({ ok: true, result, error_token: "" });
+  engine.onExit("module_op", (frame) => {
+    switch (frame.op) {
+      case "asset.read": return ok({ text: provenFacts("hosted_echo") });
+      case "folder.state_read": return ok({ value: null });
+      case "installer.run": return ok();
+      case "process.locate":
+        seen.locate.push(frame.args);
+        return ok({ path: seen.locate.length === 1 ? "" : INSTALLED_AT });
+      default: seen.other.push(frame.op); return { ok: false, result: null, error_token: "unavailable" };
+    }
+  });
+  return seen;
+}
+
+/** The state the status answers in a script (or why it threw), as a function of the module world. */
+const SCRIPT_PROLOGUE = `
+import * as facts from "plugin:cli_host/lib/facts.js";
+import * as probe from "plugin:cli_host/lib/probe.js";
+import * as hold from "plugin:cli_host/lib/hold.js";
+import * as reactor from "plugin:cli_host/lib/reactor.js";
+facts.configure({ plugin_id: "hosted_echo", config: {} });
+const stateNow = async () => {
+  try {
+    return (await probe.status({})).state;
+  } catch (failure) {
+    return "threw: " + String(failure && (failure.error || failure.message) || failure);
+  }
+};
+`;
+
+// A program installed by hand is seen at the next routes ask: the status remembers that the program is nowhere and does not look again
+// of itself; the routes ask clears what it remembered, looks, and finds the program.
+test("CliHostRoutes.AProgramInstalledByHandIsSeenAtTheNextRoutesAsk", () =>
+  withRig("hosted_echo", { programs: {}, edit: noStatus }, async ({ engine }) => {
+    const seen = programAppearsAfterTheFirstLook(engine);
+    const answer = await engine.script(`${SCRIPT_PROLOGUE}
+const states = [await stateNow(), await stateNow()];
+let routesFailed = "";
+try {
+  await probe.routes({ params: { wait_ms: 0 } });
+} catch (failure) {
+  routesFailed = String(failure && (failure.error || failure.message) || failure);
+}
+states.push(await stateNow());
+globalThis.bvnCase = JSON.stringify({ states, routesFailed });
+`);
+    assert.equal(answer.error, undefined, answer.error);
+    const { states } = answer.value;
+    assert.equal(states[0], "not_installed", "the status did not look for its program");
+    assert.equal(states[1], "not_installed", "the remembered answer was looked up again with no routes ask");
+    assert.ok(!String(states[2]).startsWith("threw"), `the status could not be read: ${JSON.stringify(answer.value)}`);
+    assert.notEqual(states[2], "not_installed", `the routes ask did not clear the remembered answer: ${JSON.stringify(answer.value)}`);
+    assert.equal(seen.locate.length, 2, "the program was looked for other than once by the status and once by the routes ask");
+  }));
+
+// The status looks again after an install: the installer's end clears what the status remembered, so the next status finds the program
+// that is there now.
+test("CliHostRoutes.TheStatusLooksAgainAfterAnInstall", () =>
+  withRig("hosted_echo", { programs: {}, edit: noStatus }, async ({ engine }) => {
+    const seen = programAppearsAfterTheFirstLook(engine);
+    const answer = await engine.script(`${SCRIPT_PROLOGUE}
+const first = await stateNow();
+let ended = false;
+const installing = hold.install({ params: { install_id: "I1" } }).then(() => { ended = true; }, () => { ended = true; });
+// The installer is waited for after the hold is taken: its end is told until the install has taken it.
+for (let turn = 0; turn < 200 && !ended; turn += 1) {
+  reactor.dispatch({ event: "install.done", install_id: "I1", ok: true, exit_code: 0 });
+  await Promise.resolve();
+}
+await installing;
+globalThis.bvnCase = JSON.stringify({ first, ended, after: await stateNow() });
+`);
+    assert.equal(answer.error, undefined, answer.error);
+    assert.equal(answer.value.first, "not_installed", "the status did not look for its program");
+    assert.equal(answer.value.ended, true, "the install never ended");
+    assert.ok(!String(answer.value.after).startsWith("threw"), `the status could not be read: ${JSON.stringify(answer.value)}`);
+    assert.notEqual(answer.value.after, "not_installed", `the answer was not cleared when the installer ended: ${JSON.stringify(answer.value)}`);
+    assert.equal(seen.locate.length, 2, "the status did not look again after the installer ended");
+  }));
+
 // ---- what a route says of its setting, its declined setting and its label ----------------------------------------------------
 
 // An entry of the routes list says the setting that holds it, an empty label, and no notice of its own; a route made from a model
