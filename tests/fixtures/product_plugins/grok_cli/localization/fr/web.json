@@ -4,8 +4,6 @@
         "web_grok_cli__program_help": "Chemin complet du programme grok. Laissez vide pour le trouver par son nom dans les dossiers d'installation habituels.",
         "web_grok_cli__routes": "Routes Grok",
         "web_grok_cli__routes_help": "Les routes que ce plugin enregistre, une par modèle. Une route nomme le registre qu'elle rejoint et le modèle qu'elle exécute ; une liste vide n'en enregistre aucune.",
-        "web_grok_cli__native_declined": "Routes Grok refusées",
-        "web_grok_cli__native_declined_help": "Routes pour lesquelles tu as répondu Non et ne plus demander à l'offre d'appeler leur serveur depuis Beethoven lui-même. Une route est listée avec son nom de registre et l'adresse à laquelle elle a été refusée ; retires-en une pour qu'on te la repropose.",
         "web_grok_cli__models_on": "Modèles auxquels Grok répond",
         "web_grok_cli__models_on_help": "Une route n'est créée que pour un modèle coché. Au départ, les modèles de Grok sont cochés. Un modèle qui apparaît plus tard démarre décoché. Vos propres routes sont conservées, cochées ou non.",
         "web_grok_cli__allow_pay_as_you_go": "Autoriser le paiement à l'usage",

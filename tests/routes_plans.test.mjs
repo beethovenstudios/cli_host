@@ -3,7 +3,7 @@
 // target of a route, and the plans a model needs. Each case loads the library and a vendor fixture into the run mode and asks the
 // routes (the registry's load) or the account (the panels); a short command the library runs is a scripted child the case ends.
 // SPDX-License-Identifier: Apache-2.0
-// This file holds the cases of: the registered list; the calls a route takes at once; the keys of the routes list; the program the status command runs; a CLI that writes its efforts into its model ids; the plans a model needs, and the lapses a call or a status found; what the account's status says of its name, its notice and its state; what a route says of its setting, its declined setting and its label; what a route entry says.
+// This file holds the cases of: the registered list; the calls a route takes at once; the keys of the routes list; the program the status command runs; a CLI that writes its efforts into its model ids; the plans a model needs, and the lapses a call or a status found; what the account's status says of its name, its notice and its state; what a route says of its setting and its label; what a route entry says.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -620,7 +620,7 @@ globalThis.bvnCase = JSON.stringify({ first, ended, after: await stateNow() });
     assert.equal(seen.locate.length, 2, "the status did not look again after the installer ended");
   }));
 
-// ---- what a route says of its setting, its declined setting and its label ----------------------------------------------------
+// ---- what a route says of its setting and its label ----------------------------------------------------
 
 // An entry of the routes list says the setting that holds it, an empty label, and no notice of its own; a route made from a model
 // names no setting, and every route answers an empty label.
@@ -639,33 +639,19 @@ test("CliHostRoutes.AnEntryOfTheRoutesListDeclaresItsSetting", () =>
     }
   }));
 
-// A declined setting is answered only by an entry that offers the import, and only by a vendor whose settings hold that list.
-test("CliHostRoutes.AnEntryThatOffersTheImportDeclaresWhereDeclinedImportsAreKept", () =>
+// The engine's consent book keeps a declined import, so no route names a setting for it, whatever the vendor's settings hold.
+test("CliHostRoutes.NoRouteNamesWhereDeclinedImportsAreKept", () =>
   withRig("hosted_echo_shared", {
-    settings: routesSetting(entry("far-pass", "small", FAR, KEY_ENV), standIn(entry("far-stand", "large", FAR, KEY_ENV)), entry("near", "small")),
+    settings: routesSetting(entry("far-pass", "small", FAR, KEY_ENV), entry("near", "small")),
     edit: noStatus,
   }, async ({ engine }) => {
     const routes = await routesOf(engine);
     const pass = named(routes, "far-pass");
     assert.ok(pass, keysOf(routes));
     assert.equal(pass.offers_import, true);
-    assert.equal(pass.declined_setting, "native_declined");
-    for (const register of ["far-stand", "near"]) {
-      const one = named(routes, register);
-      assert.ok(one, keysOf(routes));
-      assert.ok(!("declined_setting" in one), `${register} names a declined setting though it offers no import`);
+    for (const one of routes) {
+      assert.ok(!("declined_setting" in one), `${one.key} names a declined setting: ${one.declined_setting}`);
     }
-    for (const one of routes.filter((route) => !route.register.includes("far") && route.register !== "near")) {
-      assert.ok(!("declined_setting" in one), `a route made from a model names a declined setting: ${one.key}`);
-    }
-  }));
-
-test("CliHostRoutes.AVendorWhoseSettingsHoldNoDeclinedListDeclaresNone", () =>
-  withRig("hosted_echo_host", { settings: routesSetting(entry("far-pass", "small", FAR, KEY_ENV)), edit: noStatus }, async ({ engine }) => {
-    const pass = named(await routesOf(engine), "far-pass");
-    assert.ok(pass);
-    assert.equal(pass.offers_import, true);
-    assert.ok(!("declined_setting" in pass), `a declined setting was named though the vendor holds none: ${pass.declined_setting}`);
   }));
 
 // An entry of the routes list with an address is never turned off by a plan, and ranks metered whatever the login is; an entry with

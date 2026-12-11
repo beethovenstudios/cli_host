@@ -4,8 +4,6 @@
         "web_codex_cli__program_help": "Vollständiger Pfad des Programms codex. Leer lassen, um es in den üblichen Installationsordnern über seinen Namen zu finden.",
         "web_codex_cli__routes": "Codex-Routen",
         "web_codex_cli__routes_help": "Die Routen, die dieses Plugin anmeldet, eine je Modell. Eine Route nennt das Register, dem sie beitritt, und das Modell, das sie ausführt; eine leere Liste meldet keine an.",
-        "web_codex_cli__native_declined": "Codex-Routen, die abgelehnt wurden",
-        "web_codex_cli__native_declined_help": "Routen, bei denen du dem Angebot, ihren Server direkt von Beethoven aus aufzurufen, mit Nein und Nicht mehr fragen geantwortet hast. Eine Route steht mit ihrem Registernamen und der Adresse da, bei der sie abgelehnt wurde; entferne eine, um wieder danach gefragt zu werden.",
         "web_codex_cli__models_on": "Modelle, die Codex beantwortet",
         "web_codex_cli__models_on_help": "Nur für ein angehaktes Modell wird eine Route angelegt. Zunächst sind die Codex-Modelle angehakt. Ein Modell, das später neu erscheint, beginnt nicht angehakt. Deine eigenen Routen bleiben erhalten, egal was angehakt ist.",
         "web_codex_cli__allow_pay_as_you_go": "Nutzungsabhängige Abrechnung erlauben",

@@ -4,8 +4,6 @@
         "web_grok_cli__program_help": "grok プログラムのフルパス。空のままにすると、通常のインストール先フォルダーから名前で探します。",
         "web_grok_cli__routes": "Grok のルート",
         "web_grok_cli__routes_help": "このプラグインが登録するルートの一覧で、モデルごとに 1 つです。ルートは参加するレジスターと実行するモデルを指定します。一覧が空なら何も登録しません。",
-        "web_grok_cli__native_declined": "Grok の辞退したルート",
-        "web_grok_cli__native_declined_help": "Beethoven 自身がサーバーを直接呼び出す提案に、いいえ・今後確認しないと答えたルートです。ルートは登録名と辞退したアドレスで表示されます。削除すると再び確認されます。",
         "web_grok_cli__models_on": "Grok が応答するモデル",
         "web_grok_cli__models_on_help": "ルートはチェックしたモデルに対してのみ作られます。最初は Grok のモデルがチェックされています。後から現れたモデルはチェックなしで始まります。ご自身のルートは、チェックの有無にかかわらず維持されます。",
         "web_grok_cli__allow_pay_as_you_go": "従量課金を許可",

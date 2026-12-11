@@ -4,8 +4,6 @@
         "web_grok_cli__program_help": "Percorso completo del programma grok. Lascia vuoto per trovarlo per nome nelle cartelle di installazione abituali.",
         "web_grok_cli__routes": "Rotte di Grok",
         "web_grok_cli__routes_help": "Le rotte che questo plugin registra, una per modello. Una rotta indica il registro a cui si unisce e il modello che esegue; un elenco vuoto non ne registra nessuna.",
-        "web_grok_cli__native_declined": "Rotte di Grok rifiutate",
-        "web_grok_cli__native_declined_help": "Rotte a cui hai risposto No e non chiedere più all'offerta di chiamare il loro server direttamente da Beethoven. Una rotta è elencata con il nome di registro e l'indirizzo a cui è stata rifiutata; rimuovine una per ricevere di nuovo la domanda.",
         "web_grok_cli__models_on": "Modelli a cui risponde Grok",
         "web_grok_cli__models_on_help": "Una rotta viene creata solo per un modello selezionato. All'inizio sono selezionati i modelli di Grok. Un modello che compare più tardi parte non selezionato. Le tue rotte restano, qualunque cosa sia selezionata.",
         "web_grok_cli__allow_pay_as_you_go": "Consenti il pagamento a consumo",

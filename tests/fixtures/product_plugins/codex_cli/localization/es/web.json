@@ -4,8 +4,6 @@
         "web_codex_cli__program_help": "Ruta completa del programa codex. Déjala vacía para buscarlo por su nombre en las carpetas de instalación habituales.",
         "web_codex_cli__routes": "Rutas de Codex",
         "web_codex_cli__routes_help": "Las rutas que registra este complemento, una por modelo. Una ruta indica el registro al que se une y el modelo que ejecuta; una lista vacía no registra ninguna.",
-        "web_codex_cli__native_declined": "Rutas de Codex rechazadas",
-        "web_codex_cli__native_declined_help": "Rutas a las que respondiste No y no volver a preguntar ante la oferta de llamar a su servidor desde el propio Beethoven. Cada ruta se lista con su nombre de registro y la dirección en la que se rechazó; quita una para que se te vuelva a preguntar.",
         "web_codex_cli__models_on": "Modelos que responde Codex",
         "web_codex_cli__models_on_help": "Solo se crea una ruta para un modelo marcado. Al principio están marcados los modelos de Codex. Un modelo que aparece más tarde empieza sin marcar. Tus propias rutas se conservan estén marcadas o no.",
         "web_codex_cli__allow_pay_as_you_go": "Permitir pago por uso",

@@ -4,8 +4,6 @@
         "web_codex_cli__program_help": "Caminho completo do programa codex. Deixe vazio para encontrá-lo pelo nome nas pastas de instalação habituais.",
         "web_codex_cli__routes": "Rotas do Codex",
         "web_codex_cli__routes_help": "As rotas que este plugin registra, uma por modelo. Uma rota indica o registro a que se junta e o modelo que executa; uma lista vazia não registra nenhuma.",
-        "web_codex_cli__native_declined": "Rotas de Codex recusadas",
-        "web_codex_cli__native_declined_help": "Rotas a que você respondeu Não e não perguntar de novo diante da oferta de chamar o servidor delas pelo próprio Beethoven. Cada rota aparece com o nome de registro e o endereço em que foi recusada; remova uma para ser perguntado de novo.",
         "web_codex_cli__models_on": "Modelos que o Codex responde",
         "web_codex_cli__models_on_help": "Uma rota só é criada para um modelo marcado. No início, os modelos do Codex estão marcados. Um modelo que aparece mais tarde começa desmarcado. Suas próprias rotas são mantidas, estejam marcadas ou não.",
         "web_codex_cli__allow_pay_as_you_go": "Permitir pagamento por uso",

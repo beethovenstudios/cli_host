@@ -32,16 +32,6 @@
       "stand_in": { "type": "boolean" }
     }
   },
-  "native_declined": {
-    "value": [],
-    "label_key": "web_grok_cli__native_declined",
-    "help_key": "web_grok_cli__native_declined_help",
-    "key": "register",
-    "entry": {
-      "register": { "type": "string", "required": true, "form": "name" },
-      "base_url": { "type": "string", "required": true }
-    }
-  },
   "home_switches": {
     "value": [
       { "name": "workflows.enabled", "on": false },

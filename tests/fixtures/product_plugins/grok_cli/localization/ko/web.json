@@ -4,8 +4,6 @@
         "web_grok_cli__program_help": "grok 프로그램의 전체 경로입니다. 비워 두면 일반적인 설치 폴더에서 이름으로 찾습니다.",
         "web_grok_cli__routes": "Grok 경로 목록",
         "web_grok_cli__routes_help": "이 플러그인이 등록하는 경로 목록으로, 모델마다 하나씩입니다. 경로는 참여할 레지스터와 실행할 모델을 지정합니다. 목록이 비어 있으면 아무것도 등록하지 않습니다.",
-        "web_grok_cli__native_declined": "Grok에서 거절한 경로",
-        "web_grok_cli__native_declined_help": "서버를 Beethoven이 직접 호출하자는 제안에 아니요, 다시 묻지 않음으로 답한 경로입니다. 경로는 등록 이름과 거절한 주소로 표시되며, 항목을 지우면 다시 묻습니다.",
         "web_grok_cli__models_on": "Grok이 응답하는 모델",
         "web_grok_cli__models_on_help": "경로는 체크한 모델에 대해서만 만들어집니다. 처음에는 Grok 모델이 체크되어 있습니다. 나중에 새로 나타난 모델은 체크되지 않은 상태로 시작합니다. 직접 만든 경로는 체크 여부와 상관없이 유지됩니다.",
         "web_grok_cli__allow_pay_as_you_go": "종량제 허용",

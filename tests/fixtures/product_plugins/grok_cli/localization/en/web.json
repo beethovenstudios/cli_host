@@ -4,8 +4,6 @@
         "web_grok_cli__program_help": "Full path of the grok program. Leave empty to find it by name in the usual install folders.",
         "web_grok_cli__routes": "Grok routes",
         "web_grok_cli__routes_help": "The routes this plugin registers, one per model. A route names the register it joins and the model it runs; an empty list registers none.",
-        "web_grok_cli__native_declined": "Grok routes declined",
-        "web_grok_cli__native_declined_help": "Routes you answered No, do not ask again, to the offer to call their server from Beethoven itself. A route is listed by its register name and the address it was declined at; remove one to be asked about it again.",
         "web_grok_cli__models_on": "Models Grok answers",
         "web_grok_cli__models_on_help": "A route is made only for a ticked model. The Grok models are ticked at first. A model that first appears later starts unticked. Your own routes are kept whatever is ticked.",
         "web_grok_cli__allow_pay_as_you_go": "Allow pay as you go",
