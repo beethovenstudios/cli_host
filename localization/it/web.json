@@ -33,8 +33,6 @@
         "web_cli_host__route_warming": "{plugin}: la route {route} della chat viene preparata prima del primo messaggio",
         "web_cli_host__as_session": "una sessione",
         "web_cli_host__as_subagent": "un subagente",
-        "web_cli_host__auto_update": "Aggiorna le CLI",
-        "web_cli_host__auto_update_help": "Se questo plugin aggiorna le CLI che avvia: chiedere ogni volta, sempre o mai.",
         "web_cli_host__update_every_h": "Ore tra gli aggiornamenti",
         "web_cli_host__update_every_h_help": "Quante ore passano tra due controlli di una CLI più recente (da 1 a 720).",
         "web_cli_host__models_every_h": "Ore tra gli elenchi dei modelli",

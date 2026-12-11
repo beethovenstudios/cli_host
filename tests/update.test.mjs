@@ -1,5 +1,5 @@
 // update.js: the program's version read when the routes are asked, shown by the account's status with the recorded one and a
-// notice when the majors differ. And what a load does about updating (the auto_update setting, when an update is due).
+// notice when the majors differ. And what a load does about updating (when an update is due, the person is asked about its command).
 // SPDX-License-Identifier: Apache-2.0
 //
 // Each case loads the library and hosted_echo_shared with edited facts; a short command is a scripted child the case ends.
@@ -105,11 +105,10 @@ const withUpdater = (more = () => {}) => (facts) => {
   more(facts);
 };
 
-/** An engine with the vendor loaded for the update cases: the user's auto_update setting @p setting (none: ask), the facts
- *  edited by withUpdater and @p more. The installer's runs are the exit `install`: each is held until the case finishes it. */
-async function withUpdateVendor(setting, more, body) {
-  // auto_update is the library's setting (a load's own settings are the loaded plugin's), in place before the plugin starts.
-  const vendor = await loadVendor("hosted_echo_shared", { edit: withUpdater(more), librarySettings: setting ? { cli_host: { auto_update: setting } } : undefined });
+/** An engine with the vendor loaded for the update cases: the facts edited by withUpdater and @p more, and @p librarySettings in
+ *  place of the library's own settings. The installer's runs are the exit `install`: each is held until the case finishes it. */
+async function withUpdateVendor(more, body, librarySettings = undefined) {
+  const vendor = await loadVendor("hosted_echo_shared", { edit: withUpdater(more), librarySettings });
   const installs = [];
   vendor.engine.onExit("install", (frame) => new Promise((resolve) => {
     const run = { plugin: frame.plugin, argv: frame.argv, purpose: frame.purpose, finish: (code) => resolve({ code }) };
@@ -149,98 +148,103 @@ async function routesAndList(engine) {
   return child;
 }
 
-// A vendor whose facts name no update command is never offered, asked about or updated, whatever the setting says; its model
-// list is read at once.
+/** Answers once the plugin was told the engine's answer to its question (one more event on its lane). */
+async function afterTheAnswer(engine) {
+  await engine.ask("account", "status", {});
+}
+
+// A vendor whose facts name no update command is never offered, asked about or updated; its model list is read at once.
 test("CliHostUpdateAtLoad.AVendorWithNoUpdateCommandIsNeitherAskedAboutNorUpdated", () =>
-  withUpdateVendor("on", (facts) => { delete facts.update_args; }, async ({ engine, installs }) => {
+  withUpdateVendor((facts) => { delete facts.update_args; }, async ({ engine, installs }) => {
     await routesAndList(engine);
-    assert.deepEqual(engine.dialogs, [], "a vendor with no update command asked a question");
+    assert.deepEqual(engine.consents, [], "a vendor with no update command asked a question");
     assert.deepEqual(installs, [], "a vendor with no update command was updated");
   }));
 
-// A vendor whose facts do not say update_auto is true is never updated by itself nor asked about, whatever the setting says; its
-// model list is read at once.
+// A vendor whose facts do not say update_auto is true is never updated by itself nor asked about, even for a command the person
+// approved for good; its model list is read at once.
 test("CliHostUpdateAtLoad.AVendorThatMayNotUpdateAutomaticallyIsNeitherAskedAboutNorUpdated", () =>
-  withUpdateVendor("on", (facts) => { facts.update_auto = false; }, async ({ engine, installs }) => {
+  withUpdateVendor((facts) => { facts.update_auto = false; }, async ({ engine, installs }) => {
     assert.equal((await engine.approve("shared_cli", ["selfupdate"])).ok, true);
     await routesAndList(engine);
-    assert.deepEqual(engine.dialogs, []);
+    assert.deepEqual(engine.consents, []);
     assert.deepEqual(installs, [], "a vendor that may not update by itself was updated");
   }));
 
-// With off nothing is asked and nothing runs at load; the model list is read at once.
-test("CliHostUpdateAtLoad.WithOffNothingIsAskedNorRunAndTheListIsReadAtOnce", () =>
-  withUpdateVendor("off", () => {}, async ({ engine, installs }) => {
-    assert.equal((await engine.approve("shared_cli", ["selfupdate"])).ok, true);
+// The setting auto_update is gone: a person's old value is read by nothing, so a load asks as it would with none, and nothing
+// runs before the answer.
+test("CliHostUpdateAtLoad.AnOldAutoUpdateSettingChangesNothing", () =>
+  withUpdateVendor(() => {}, async ({ engine, installs }) => {
     await routesAndList(engine);
-    assert.deepEqual(engine.dialogs, [], "a question was asked with auto_update off");
-    assert.deepEqual(installs, [], "an update ran with auto_update off");
-  }));
+    const [asked] = await engine.awaitConsents(1);
+    assert.equal(asked.act, "run_command");
+    assert.deepEqual(installs, [], "an update ran on the strength of an old setting");
+  }, { cli_host: { auto_update: "on" } }));
 
-// With ask the plugin offers its update command to the installer and asks one question: the two choices on and off, and a line
-// that names the CLI and gives the exact command the offer stored. The model list is read at once and nothing is updated before
-// the question is answered.
-test("CliHostUpdateAtLoad.WithAskOneQuestionNamesTheExactCommandAndTheListIsReadAtOnce", () =>
-  withUpdateVendor(undefined, () => {}, async ({ engine, installs }) => {
+// A due update whose command is not approved is one consent question: the plugin as the asker, the act run_command, the exact
+// command that would run, and the box offered. The model list is read at once and nothing runs before the answer.
+test("CliHostUpdateAtLoad.TheUpdateIsOneQuestionNamingTheExactCommandAndTheListIsReadAtOnce", () =>
+  withUpdateVendor(() => {}, async ({ engine, installs }) => {
     await routesAndList(engine);
-    const [asked, ...more] = await engine.awaitDialogs(1);
+    const [asked, ...more] = await engine.awaitConsents(1);
     assert.equal(more.length, 0);
-    assert.ok(asked.title && asked.body);
-    assert.deepEqual(asked.choices.map((c) => c.id), ["on", "off"]);
-    assert.equal(asked.lines.length, 1);
-    assert.equal(asked.lines[0].plugin, "hosted_echo_shared");
-    assert.ok(asked.lines[0].line.includes("Echo Shared"), `the line does not name the CLI by its display name: ${asked.lines[0].line}`);
-    assert.deepEqual(asked.lines[0].commands, ["/ram/bin/shared_cli selfupdate"], "the question does not show the exact command that would run");
+    assert.equal(asked.act, "run_command");
+    assert.equal(asked.asker_name, "hosted_echo_shared");
+    assert.equal(asked.target_text, "/ram/bin/shared_cli selfupdate", "the question does not show the exact command that would run");
+    assert.equal(asked.offers_standing, true);
+    assert.deepEqual(engine.dialogs, [], "the update asked through a dialog");
     assert.deepEqual(installs, [], "an update ran before the question was answered");
   }));
 
-// With ask, a second routes ask of the same load (the registry asking again) asks nothing more: the question is one per load.
-test("CliHostUpdateAtLoad.WithAskASecondRoutesAskAsksNothingMore", () =>
-  withUpdateVendor(undefined, () => {}, async ({ engine }) => {
+// A second routes ask of the same load (the registry asking again) asks nothing more: the question is one per load.
+test("CliHostUpdateAtLoad.ASecondRoutesAskAsksNothingMore", () =>
+  withUpdateVendor(() => {}, async ({ engine }) => {
     await routesAndList(engine);
-    await engine.awaitDialogs(1);
+    await engine.awaitConsents(1);
     await engine.routes(5000);
-    assert.equal(engine.dialogs.length, 1, "the second routes ask asked again");
+    assert.equal(engine.consents.length, 1, "the second routes ask asked again");
   }));
 
-// An answer on, given later in the load, makes the choice standing for this command, writes the setting, and runs the update
-// then: the installer runs exactly the offered command, and the model list is read once more after the update.
-test("CliHostUpdateAtLoad.AnAnswerOnGivenLaterRunsTheUpdateThenAndTheListIsReadOnceMore", () =>
-  withUpdateVendor(undefined, () => {}, async ({ engine, awaitRuns }) => {
+// A yes, given later in the load, runs the update then: the installer runs exactly the offered command as an update, and the
+// model list is read once more after it.
+test("CliHostUpdateAtLoad.AYesGivenLaterRunsTheUpdateInTheSameLoadAndTheListIsReadOnceMore", () =>
+  withUpdateVendor(() => {}, async ({ engine, awaitRuns }) => {
     await routesAndList(engine);
-    const [asked] = await engine.awaitDialogs(1);
-    engine.answerDialog(asked.id, "on");
+    const [asked] = await engine.awaitConsents(1);
+    engine.answerConsent(asked.id, "yes");
     const runs = await awaitRuns(1);
     assert.equal(runs[0].plugin, "hosted_echo_shared");
     assert.deepEqual(runs[0].argv, UPDATE_ARGV, "the installer ran another command than the one shown");
     assert.equal(runs[0].purpose, "update", "the load's update was offered to the installer as something other than an update");
-    assert.equal((await engine.settings("cli_host")).values.auto_update, "on");
     await finishInstall(engine, runs[0], 0);
     const again = await engine.nextSpawn();
     assert.ok(again.argv.includes("models"), "the model list was not read again after the update");
     await endRun(engine, again);
+    const kept = await engine.stateRead("hosted_echo_shared", "update");
+    assert.equal(kept?.outcome, "updated", "the update's try was not kept");
   }));
 
-// An answer off, given later in the load, runs nothing and keeps the model list that was read.
-test("CliHostUpdateAtLoad.AnAnswerOffGivenLaterRunsNothing", () =>
-  withUpdateVendor(undefined, () => {}, async ({ engine, installs }) => {
+// A no runs nothing and keeps the model list that was read; the offer is voided, and the update is not asked again at this load.
+test("CliHostUpdateAtLoad.ANoRunsNothingAndIsNotAskedAgain", () =>
+  withUpdateVendor(() => {}, async ({ engine, installs }) => {
     await routesAndList(engine);
-    const [asked] = await engine.awaitDialogs(1);
-    engine.answerDialog(asked.id, "off");
-    // The answer is told to the plugin before this ask is, so the plugin has acted on it by the time the ask returns.
-    await engine.ask("account", "status", {});
-    assert.deepEqual(installs, [], "an update ran after the answer off");
+    const [asked] = await engine.awaitConsents(1);
+    engine.answerConsent(asked.id, "no");
+    await afterTheAnswer(engine);
+    assert.deepEqual(installs, [], "an update ran after the answer no");
+    await engine.routes(5000);
+    assert.equal(engine.consents.length, 1, "a refused update was asked again at the same load");
   }));
 
-// With on, due, the CLI free and the offer approved the update runs at load: the installer runs the offered command, nothing is
-// read before it ends, and the model list is read once, after it.
-test("CliHostUpdateAtLoad.WithOnDueFreeAndApprovedTheUpdateRunsAndTheListIsReadOnceAfterIt", () =>
-  withUpdateVendor("on", () => {}, async ({ engine, awaitRuns }) => {
+// A yes with the box ticked is the book's standing answer: the update runs in this load, and at the next due update the same
+// command runs with no question.
+test("CliHostUpdateAtLoad.AStandingYesRunsTheUpdateAtLoadUnasked", () =>
+  withUpdateVendor(() => {}, async ({ engine, awaitRuns }) => {
     assert.equal((await engine.approve("shared_cli", ["selfupdate"])).ok, true);
     await engine.routes(5000);
     const runs = await awaitRuns(1);
     assert.deepEqual(runs[0].argv, UPDATE_ARGV);
-    assert.deepEqual(engine.dialogs, [], "an approved command was asked about");
+    assert.deepEqual(engine.consents, [], "an approved command was asked about");
     assert.equal(engine.spawned(), 0, "the model list was read before the update ended");
     await finishInstall(engine, runs[0], 0);
     const list = await engine.nextSpawn();
@@ -251,15 +255,11 @@ test("CliHostUpdateAtLoad.WithOnDueFreeAndApprovedTheUpdateRunsAndTheListIsReadO
     assert.ok("tried_ms" in kept);
   }));
 
-// With on, due, free and the offer not approved, the command is asked about as a question that lists it, and nothing runs; the
-// model list is read at once.
-test("CliHostUpdateAtLoad.WithOnDueFreeAndNotApprovedTheCommandIsAskedAboutAndNothingRuns", () =>
-  withUpdateVendor("on", () => {}, async ({ engine, installs }) => {
+// The answer of the routes ask is sent before the question is posted: a question's offer and post never hold the registry's wait.
+test("CliHostUpdateAtLoad.TheRoutesAnswerIsSentBeforeTheQuestionIsPosted", () =>
+  withUpdateVendor(() => {}, async ({ engine }) => {
     await routesAndList(engine);
-    const [asked] = await engine.awaitDialogs(1);
-    assert.equal(asked.lines.length, 1);
-    assert.deepEqual(asked.lines[0].commands, ["/ram/bin/shared_cli selfupdate"]);
-    assert.deepEqual(installs, [], "an update ran before its command was approved");
+    assert.equal((await engine.awaitConsents(1)).length, 1);
   }));
 
 /** Seeds the update state the plugin keeps: a try at @p tried_ms with @p outcome. A try "a moment ago" is Date.now(), inside the
@@ -270,41 +270,20 @@ const seedUpdate = (engine, triedMs, outcome) =>
 /** Approves the update command as the user's earlier choice. */
 const approveUpdate = async (engine) => assert.equal((await engine.approve("shared_cli", ["selfupdate"])).ok, true);
 
-// The answer of the routes ask is sent before the question is posted: a question's offer and post never hold the registry's
-// wait. The routes are answered with the question still unanswered.
-test("CliHostUpdateAtLoad.TheRoutesAnswerIsSentBeforeTheQuestionIsPosted", () =>
-  withUpdateVendor(undefined, () => {}, async ({ engine }) => {
-    await routesAndList(engine);
-    assert.equal((await engine.awaitDialogs(1)).length, 1);
-  }));
-
-// A question whose setting was answered meanwhile (the user chose on in another place) is answered at once: when the command is
-// approved already the plugin goes on as on, asks nothing, and updates. The setting is "ask" at the load and "on" by the time
-// the routes are asked.
-test("CliHostUpdateAtLoad.AnAnswerGivenAtOnceGoesOnAsOnWhenTheCommandIsApproved", () =>
-  withUpdateVendor(undefined, () => {}, async ({ engine, awaitRuns }) => {
-    await approveUpdate(engine);
-    engine.writeSettings("cli_host", { auto_update: "on" });
-    await engine.routes(5000);
-    const runs = await awaitRuns(1);
-    assert.deepEqual(runs[0].argv, UPDATE_ARGV);
-    assert.deepEqual(engine.dialogs, [], "a question was asked though the setting was answered");
-  }));
-
-// With on and an update not due (tried a moment ago) nothing is asked or run; the model list is read at once.
-test("CliHostUpdateAtLoad.WithOnAndNotDueNothingRunsAndTheListIsReadAtOnce", () =>
-  withUpdateVendor("on", () => {}, async ({ engine, installs }) => {
+// With an update not due (tried a moment ago) nothing is asked or run; the model list is read at once.
+test("CliHostUpdateAtLoad.WhenNotDueNothingRunsAndTheListIsReadAtOnce", () =>
+  withUpdateVendor(() => {}, async ({ engine, installs }) => {
     await approveUpdate(engine);
     seedUpdate(engine, Date.now(), "updated");
     await routesAndList(engine);
     assert.deepEqual(installs, [], "an update ran inside its interval");
-    assert.deepEqual(engine.dialogs, []);
+    assert.deepEqual(engine.consents, []);
   }));
 
-// With on, due, and the CLI in use by an agent the update is put off to the next load and the try is not kept, so the next load
-// looks again.
-test("CliHostUpdateAtLoad.WithOnDueAndTheCliInUseTheUpdateIsPutOffAndNotKept", () =>
-  withUpdateVendor("on", () => {}, async ({ engine, installs, id, route, ...vendor }) => {
+// With the CLI in use by an agent the update is put off to the next load and the try is not kept, so the next load looks again;
+// nothing is asked while it is in use.
+test("CliHostUpdateAtLoad.WhenDueAndTheCliInUseTheUpdateIsPutOffAndNotKept", () =>
+  withUpdateVendor(() => {}, async ({ engine, installs, id, route, ...vendor }) => {
     await approveUpdate(engine);
     const call = engine.post(turn({ id }, "RIDING"));
     const riding = server(await engine.nextSpawn());
@@ -316,13 +295,14 @@ test("CliHostUpdateAtLoad.WithOnDueAndTheCliInUseTheUpdateIsPutOffAndNotKept", (
     riding.answer(callId, "done");
     await call;
     assert.deepEqual(installs, [], "an update ran while an agent rode the CLI");
+    assert.deepEqual(engine.consents, [], "a question was asked while the CLI was in use");
     assert.equal(await engine.stateRead("hosted_echo_shared", "update"), null, "a try was kept for an update that was put off");
   }));
 
 // An update that fails is kept as failed with its try's time, and the model list there was stays: it is not read again after a
 // failed update.
 test("CliHostUpdateAtLoad.AFailedUpdateIsKeptAsFailedAndTheListThereWasStays", () =>
-  withUpdateVendor("on", () => {}, async ({ engine, awaitRuns }) => {
+  withUpdateVendor(() => {}, async ({ engine, awaitRuns }) => {
     await approveUpdate(engine);
     await engine.routes(5000);
     const runs = await awaitRuns(1);
@@ -338,7 +318,7 @@ test("CliHostUpdateAtLoad.AFailedUpdateIsKeptAsFailedAndTheListThereWasStays", (
 
 // A failed update is not tried again at a load inside update_every_h.
 test("CliHostUpdateAtLoad.AFailedUpdateIsNotTriedAgainInsideTheInterval", () =>
-  withUpdateVendor("on", () => {}, async ({ engine, installs }) => {
+  withUpdateVendor(() => {}, async ({ engine, installs }) => {
     await approveUpdate(engine);
     seedUpdate(engine, Date.now(), "update_failed");
     await routesAndList(engine);
@@ -347,7 +327,7 @@ test("CliHostUpdateAtLoad.AFailedUpdateIsNotTriedAgainInsideTheInterval", () =>
 
 // A failed update is tried again at a load after update_every_h: its try was long ago.
 test("CliHostUpdateAtLoad.AFailedUpdateIsTriedAgainAfterTheInterval", () =>
-  withUpdateVendor("on", () => {}, async ({ engine, awaitRuns }) => {
+  withUpdateVendor(() => {}, async ({ engine, awaitRuns }) => {
     await approveUpdate(engine);
     seedUpdate(engine, 0, "update_failed");
     await engine.routes(5000);

@@ -33,8 +33,6 @@
         "web_cli_host__route_warming": "{plugin}: 最初のメッセージの前にチャットのルート {route} を準備しています",
         "web_cli_host__as_session": "セッション",
         "web_cli_host__as_subagent": "サブエージェント",
-        "web_cli_host__auto_update": "CLI を更新する",
-        "web_cli_host__auto_update_help": "このプラグインが起動する CLI を更新するかどうか。毎回確認、常に更新、更新しない。",
         "web_cli_host__update_every_h": "更新の間隔(時間)",
         "web_cli_host__update_every_h_help": "新しい CLI を確認する間隔の時間数(1 から 720)。",
         "web_cli_host__models_every_h": "モデル一覧の間隔（時間）",

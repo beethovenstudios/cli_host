@@ -33,8 +33,6 @@
         "web_cli_host__route_warming": "{plugin}: 첫 메시지 전에 채팅의 경로 {route}을(를) 준비하는 중입니다",
         "web_cli_host__as_session": "세션",
         "web_cli_host__as_subagent": "서브에이전트",
-        "web_cli_host__auto_update": "CLI 업데이트",
-        "web_cli_host__auto_update_help": "이 플러그인이 실행하는 CLI를 업데이트할지 여부: 매번 묻기, 항상, 안 함.",
         "web_cli_host__update_every_h": "업데이트 간격(시간)",
         "web_cli_host__update_every_h_help": "새 CLI를 확인하는 간격의 시간 수(1~720).",
         "web_cli_host__models_every_h": "모델 목록 간격(시간)",

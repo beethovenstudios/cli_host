@@ -33,8 +33,6 @@
         "web_cli_host__route_warming": "{plugin} : la route {route} du chat est préchauffée avant son premier message",
         "web_cli_host__as_session": "une session",
         "web_cli_host__as_subagent": "un sous-agent",
-        "web_cli_host__auto_update": "Mettre à jour les CLI",
-        "web_cli_host__auto_update_help": "Si ce plugin met à jour les CLI qu'il lance : demander à chaque fois, toujours ou jamais.",
         "web_cli_host__update_every_h": "Heures entre les mises à jour",
         "web_cli_host__update_every_h_help": "Nombre d'heures entre deux vérifications d'une CLI plus récente (1 à 720).",
         "web_cli_host__models_every_h": "Heures entre deux listes de modèles",

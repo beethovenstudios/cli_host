@@ -33,8 +33,6 @@
         "web_cli_host__route_warming": "{plugin}: маршрут чата {route} прогревается до первого сообщения",
         "web_cli_host__as_session": "сеанс",
         "web_cli_host__as_subagent": "субагент",
-        "web_cli_host__auto_update": "Обновлять CLI",
-        "web_cli_host__auto_update_help": "Обновляет ли этот плагин запускаемые им CLI: спрашивать каждый раз, всегда или никогда.",
         "web_cli_host__update_every_h": "Часов между обновлениями",
         "web_cli_host__update_every_h_help": "Сколько часов проходит между двумя проверками более новой CLI (от 1 до 720).",
         "web_cli_host__models_every_h": "Часов между списками моделей",
