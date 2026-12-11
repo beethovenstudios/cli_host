@@ -52,7 +52,9 @@ export async function loadVendor(name = "hosted_echo_shared", options = {}) {
       folder: fixture(name),
       libraries: { cli_host: engine.library("cli_host") },
       // A case that edits the vendor's facts loads the edited text in place of the file (the judgement hashes it too).
-      files: options.edit ? { "cli.json": provenFacts(name, options.edit) } : {},
+      files: { ...(options.edit ? { "cli.json": provenFacts(name, options.edit) } : {}), ...(options.files ?? {}) },
+      // The platform the plugin is told it runs on ("windows", "linux" or "macos"): a case over both platforms' targets loads it twice.
+      host: options.host,
       programs,
       // False: no program is pinned to its path, so a program is found at the hint a plugin gives (a route's own program).
       pin_programs: options.pinPrograms,

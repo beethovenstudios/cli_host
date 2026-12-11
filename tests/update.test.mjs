@@ -69,25 +69,6 @@ test("CliHostUpdate.AVendorWithNoVersionCommandShowsNoVersionAndItsRecordedOne",
     assert.equal(shown.recorded_version, "1.4.0", "the status does not carry the version the facts were recorded on");
   }));
 
-// An installed major version that is not the recorded one is the account's notice, beside the facts' own: it names both
-// versions. A version of the recorded major adds nothing to the notice.
-test("CliHostUpdate.AnInstalledMajorBeyondTheRecordedOneIsTheAccountsNotice", async () => {
-  await withVendor(withVersionCommand("1.4.0"), async ({ engine }) => {
-    await routesWithVersion(engine, "shared_cli 2.0.1");
-    const shown = await status(engine);
-    assert.deepEqual(shown.notice, [
-      FACTS_NOTICE,
-      { key: "web_cli_host__update_major_fmt", fill: { installed: "2.0.1", recorded: "1.4.0" } },
-    ]);
-  });
-  await withVendor(withVersionCommand("1.4.0"), async ({ engine }) => {
-    await routesWithVersion(engine, "shared_cli 1.9.3");
-    const shown = await status(engine);
-    assert.equal(shown.version, "1.9.3");
-    assert.deepEqual(shown.notice, [FACTS_NOTICE], "a version of the recorded major changed the notice");
-  });
-});
-
 // ---- what a load does about updating ----------------------------------------------------------------------------------
 
 /** The program and arguments the fixture's update stands for once the installer service resolved the program. */
@@ -152,14 +133,6 @@ async function routesAndList(engine) {
 async function afterTheAnswer(engine) {
   await engine.ask("account", "status", {});
 }
-
-// A vendor whose facts name no update command is never offered, asked about or updated; its model list is read at once.
-test("CliHostUpdateAtLoad.AVendorWithNoUpdateCommandIsNeitherAskedAboutNorUpdated", () =>
-  withUpdateVendor((facts) => { delete facts.update_args; }, async ({ engine, installs }) => {
-    await routesAndList(engine);
-    assert.deepEqual(engine.consents, [], "a vendor with no update command asked a question");
-    assert.deepEqual(installs, [], "a vendor with no update command was updated");
-  }));
 
 // A vendor whose facts do not say update_auto is true is never updated by itself nor asked about, even for a command the person
 // approved for good; its model list is read at once.

@@ -402,23 +402,6 @@ test("CliHostRoutes.ForgetLapsesForgetsEveryLapse", () =>
     assert.deepEqual([...keySet(await routesOf(engine))].sort(), [SMALL, LARGE, FREE].sort());
   }));
 
-// A login whose window opened is the user fixing the account: every lapse is forgotten when its console opens.
-test("CliHostRoutes.ALoginThatOpenedForgetsTheLapses", () =>
-  withRig("hosted_echo", { edit: plannedUnchecked }, async ({ engine }) => {
-    seedLapses(engine, "gold", "silver");
-    let closeWindow = null;
-    engine.onExit("console", (frame) => {
-      if (frame.op === "start") return { ok: true, reason: "" };
-      return new Promise((resolve) => { closeWindow = () => resolve({}); engine.poke(); });
-    });
-    const login = engine.ask("account", "login", { login_id: await engine.mintLogin() });
-    await engine.changed(() => closeWindow !== null, "the login's console never opened");
-    closeWindow();
-    const outcome = (await login).body;
-    assert.equal(outcome.code, "login_opened", outcome.detail);
-    assert.deepEqual(await lapsesHeld(engine), {}, "a login that opened left the lapses in the state");
-  }));
-
 // The status command keeps the names the facts keep out of the secret-name scrub (env.keep): a CLI that keeps its own login in an
 // inherited variable with a secret-like name reads as logged in.
 test("CliHostRoutes.TheStatusCommandKeepsTheNamesTheFactsKeep", () =>
@@ -427,46 +410,7 @@ test("CliHostRoutes.TheStatusCommandKeepsTheNamesTheFactsKeep", () =>
     assert.ok(child.envKeep.includes("ECHO_TOKEN"), `the status command dropped the names the facts keep from the scrub: ${JSON.stringify(child.envKeep)}`);
   }));
 
-// The account's status notice is a list of key parts: the vendor's own, then one for the lapse naming the plan by its name and the
-// day it was first recorded, under the key of what recorded it.
-test("CliHostRoutes.TheAccountStatusNoticeNamesALapse", () =>
-  withRig("hosted_echo", { edit: plannedUnchecked }, async ({ engine }) => {
-    seedLapses(engine, "gold");
-    const notice = (await engine.ask("account", "status", { wait_ms: 5000 })).body.notice;
-    assert.deepEqual(notice, [
-      { key: "web_hosted_echo__notice" },
-      { key: "web_cli_host__plan_lapsed_call_fmt", fill: { plan: "Gold", day: "2025-10-20" } },
-    ]);
-  }));
-
-// A lapse with no known day is its own key, which names no day.
-test("CliHostRoutes.ALapseWithNoKnownDayIsItsOwnNoticeKey", () =>
-  withRig("hosted_echo", { edit: plannedUnchecked }, async ({ engine }) => {
-    engine.stateSeed("hosted_echo", "plans", { lapsed: { gold: { since_ms: 0, by: "status", words: "" } } });
-    const notice = (await engine.ask("account", "status", { wait_ms: 5000 })).body.notice;
-    assert.deepEqual(notice, [
-      { key: "web_hosted_echo__notice" },
-      { key: "web_cli_host__plan_lapsed_status_no_day_fmt", fill: { plan: "Gold" } },
-    ]);
-  }));
-
 // ---- what the account's status says of its name, its notice and its state ----------------------------------------------------
-
-// The display name is the key of the plugin's pack; the notice has the vendor's own key when its facts say it has one, and no
-// lapse part when none lapsed.
-test("CliHostRoutes.TheStatusAnswersItsNameAndItsNoticeAsKeys", () =>
-  withRig("hosted_echo", { edit: noStatus }, async ({ engine }) => {
-    const status = (await engine.ask("account", "status", {})).body;
-    assert.equal(status.display_name, "web_hosted_echo__display_name");
-    assert.deepEqual(status.notice, [{ key: "web_hosted_echo__notice" }]);
-  }));
-
-// A vendor whose facts say no notice has no vendor part.
-test("CliHostRoutes.AVendorWithNoNoticeAnswersNoNoticePart", () =>
-  withRig("hosted_echo", { edit: edits(noStatus, (facts) => { facts.notice = false; }) }, async ({ engine }) => {
-    const status = (await engine.ask("account", "status", {})).body;
-    assert.deepEqual(status.notice, []);
-  }));
 
 /** The state the account's status answers now. */
 const stateOf = async (engine) => (await engine.ask("account", "status", {})).body.state;
@@ -515,14 +459,11 @@ const INSTALLED_AT = "/opt/echo/echo_cli";
 /** The facts of a vendor none of whose modes is proven. */
 const nothingProven = (facts) => { for (const mode of Object.values(facts.modes)) mode.served = "unproven"; };
 
-// The status looks for the program itself: with the program nowhere and no routes ask made, it answers not_installed, and still offers the
-// install and the login (the panel greys the login out).
+// The status looks for the program itself: with the program nowhere and no routes ask made, it answers not_installed.
 test("CliHostRoutes.TheStatusOfAProgramNowhereIsNotInstalledBeforeAnyRoutesAsk", () =>
   withRig("hosted_echo", { programs: {} }, async ({ engine }) => {
     const status = (await engine.ask("account", "status", {})).body;
     assert.equal(status.state, "not_installed", "the status did not look for its program");
-    assert.equal(status.install, true);
-    assert.equal(status.login, true);
   }));
 
 // A vendor whose routes ask stops at no_mode never looks for its program there: the status still says the program is not installed.
@@ -593,31 +534,6 @@ globalThis.bvnCase = JSON.stringify({ states, routesFailed });
     assert.ok(!String(states[2]).startsWith("threw"), `the status could not be read: ${JSON.stringify(answer.value)}`);
     assert.notEqual(states[2], "not_installed", `the routes ask did not clear the remembered answer: ${JSON.stringify(answer.value)}`);
     assert.equal(seen.locate.length, 2, "the program was looked for other than once by the status and once by the routes ask");
-  }));
-
-// The status looks again after an install: the installer's end clears what the status remembered, so the next status finds the program
-// that is there now.
-test("CliHostRoutes.TheStatusLooksAgainAfterAnInstall", () =>
-  withRig("hosted_echo", { programs: {}, edit: noStatus }, async ({ engine }) => {
-    const seen = programAppearsAfterTheFirstLook(engine);
-    const answer = await engine.script(`${SCRIPT_PROLOGUE}
-const first = await stateNow();
-let ended = false;
-const installing = hold.install({ params: { install_id: "I1" } }).then(() => { ended = true; }, () => { ended = true; });
-// The installer is waited for after the hold is taken: its end is told until the install has taken it.
-for (let turn = 0; turn < 200 && !ended; turn += 1) {
-  reactor.dispatch({ event: "install.done", install_id: "I1", ok: true, exit_code: 0 });
-  await Promise.resolve();
-}
-await installing;
-globalThis.bvnCase = JSON.stringify({ first, ended, after: await stateNow() });
-`);
-    assert.equal(answer.error, undefined, answer.error);
-    assert.equal(answer.value.first, "not_installed", "the status did not look for its program");
-    assert.equal(answer.value.ended, true, "the install never ended");
-    assert.ok(!String(answer.value.after).startsWith("threw"), `the status could not be read: ${JSON.stringify(answer.value)}`);
-    assert.notEqual(answer.value.after, "not_installed", `the answer was not cleared when the installer ended: ${JSON.stringify(answer.value)}`);
-    assert.equal(seen.locate.length, 2, "the status did not look again after the installer ended");
   }));
 
 // ---- what a route says of its setting and its label ----------------------------------------------------

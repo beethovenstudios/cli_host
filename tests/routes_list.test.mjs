@@ -202,7 +202,7 @@ test("CliHostRoutes.ALoadInsideModelsEveryHReadsNoModelList", () =>
     const ran = trackSpawns(engine, '{"models":["large"]}');
     keepListRead(engine, 1);
     const routes = await routesOf(engine);
-    assert.equal((await refreshed(engine)).code, "saved");
+    assert.equal((await refreshed(engine)).listed, true);
     assert.equal(ran.length, 1, `a load read the model list it had read an hour before: ${ran.length} commands ran, the Refresh's is the one`);
     assert.equal(routes.length, 1, `the kept list did not make the routes: ${keysOf(routes)}`);
   }));
@@ -226,7 +226,7 @@ test("CliHostRoutes.ALoadReadsAsOftenAsModelsEveryHSays", async () => {
     const ran = trackSpawns(vendor.engine, '{"models":["large"]}');
     keepListRead(vendor.engine, 25);
     await routesOf(vendor.engine);
-    assert.equal((await refreshed(vendor.engine)).code, "saved");
+    assert.equal((await refreshed(vendor.engine)).listed, true);
     assert.equal(ran.length, 1, `a load read a list younger than the setting's hours: ${ran.length} commands ran, the Refresh's is the one`);
   } finally {
     vendor.engine.stop();
@@ -238,8 +238,8 @@ test("CliHostRoutes.ARefreshReadsWhateverTheKeptListsAge", () =>
   withRig("hosted_echo", {}, async ({ engine }) => {
     keepListRead(engine, 1);
     const outcome = await refreshWith(engine, '{"models":["large","huge"]}');
-    assert.equal(outcome.code, "saved", outcome.detail);
-    assert.equal(outcome.detail, "2");
+    assert.equal(outcome.listed, true);
+    assert.equal((await savedModels(engine)).models.length, 2, "the refresh did not save the two models it read");
   }));
 
 // A finished update reads the model list whatever the kept list's age: nothing is read at the load, and the list is read once after
@@ -292,8 +292,7 @@ test("CliHostRoutes.TwoAsksAtOnceRunOneListing", () =>
     child.line('{"models":["large","huge"]}');
     await endRun(engine, child);
     const outcome = (await asked).body;
-    assert.equal(outcome.code, "saved", outcome.detail);
-    assert.equal(outcome.detail, "2");
+    assert.equal(outcome.listed, true);
     await settled(engine);
     assert.equal(ran.length, 1, `a second model-list command ran while the first was running: ${ran.length} commands ran`);
   }));
@@ -352,12 +351,11 @@ async function refreshWith(engine, printed) {
 }
 
 // Refresh runs the CLI's model-list command, hands what it printed to the translator, and saves the list the translator read as
-// the plugin's state "models"; the answer is "saved" with the number of models.
+// the plugin's state "models"; the answer says a list was read.
 test("CliHostRoutes.RefreshSavesTheListThePluginReadsIntoTheUserFolder", () =>
   withRig("hosted_echo", {}, async ({ engine }) => {
     const outcome = await refreshWith(engine, '{"models":["large","huge"]}');
-    assert.equal(outcome.code, "saved", outcome.detail);
-    assert.equal(outcome.detail, "2");
+    assert.equal(outcome.listed, true);
     assert.deepEqual(await savedModels(engine), { models: [{ id: "large", usable: true }, { id: "huge", usable: true }] });
   }));
 
@@ -367,17 +365,15 @@ test("CliHostRoutes.RefreshSavesTheNameAndTheContextTheTranslatorReads", () =>
   withRig("hosted_echo", {}, async ({ engine }) => {
     const outcome = await refreshWith(engine,
       '{"models":[{"id":"huge","name":"echo-huge","context":4096},{"name":"nameless"},{"id":"huge"},{"id":"odd","name":7,"context":-1},"plain"]}');
-    assert.equal(outcome.code, "saved", outcome.detail);
-    assert.equal(outcome.detail, "3");
+    assert.equal(outcome.listed, true);
     assert.deepEqual(await savedModels(engine), { models: [{ id: "huge", name: "echo-huge", context: 4096, usable: true }, { id: "odd", usable: true }, { id: "plain", usable: true }] });
   }));
 
-// A model list the translator cannot read is saved nowhere, and the answer says why, naming the vendor.
+// A model list the translator cannot read is saved nowhere, and the answer says no list was read.
 test("CliHostRoutes.ARefusedAnswerSavesNothingAndSaysWhy", () =>
   withRig("hosted_echo", {}, async ({ engine }) => {
     const outcome = await refreshWith(engine, "garbage");
-    assert.equal(outcome.code, "refresh_refused");
-    assert.ok(outcome.detail.includes("hosted_echo"), outcome.detail);
+    assert.equal(outcome.listed, false);
     assert.equal(await engine.stateRead("hosted_echo", "models"), null, "a refused list was saved");
   }));
 
@@ -754,7 +750,7 @@ test("CliHostRoutes.AModelTheRefreshedListMarksOnStartsOn", () =>
 test("CliHostRoutes.RefreshSavesTheOnTheTranslatorReads", () =>
   withRig("hosted_echo", {}, async ({ engine }) => {
     const outcome = await refreshWith(engine, '{"models":[{"id":"a","on":true},{"id":"b","on":false},{"id":"c","on":"yes"}]}');
-    assert.equal(outcome.code, "saved", outcome.detail);
+    assert.equal(outcome.listed, true);
     assert.deepEqual(await savedModels(engine), { models: [{ id: "a", on: true, usable: true }, { id: "b", usable: true }, { id: "c", usable: true }] });
   }));
 
@@ -778,7 +774,7 @@ const listingFacts = (facts) => {
 test("CliHostRoutes.ModelsAnswersWhenTheCliListedAndWhatEachIdIs", () =>
   withRig("hosted_echo", { edit: listingFacts }, async ({ engine }) => {
     const outcome = await refreshWith(engine, LISTING);
-    assert.equal(outcome.code, "saved", outcome.detail);
+    assert.equal(outcome.listed, true);
     const answer = await engine.ask("account", "models", { wait_ms: 5000 }).then((reply) => reply.body);
     assert.equal(typeof answer.listed_at_ms, "number", JSON.stringify(answer));
     assert.ok(answer.listed_at_ms > 0, `a read list was not stamped: ${JSON.stringify(answer)}`);

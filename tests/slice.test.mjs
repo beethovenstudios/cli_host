@@ -162,19 +162,6 @@ test("CliHostSlice.AStatusAskIsAnsweredThroughTheRouteSource", () =>
     }
   }));
 
-// An account ask of the panel reaches the library through the vendor's account: its status names the vendor by the keys of its display
-// name and notice, offers an install and a login, and no refresh (the facts name no model-list arguments).
-test("CliHostSlice.AnAccountAskReachesTheLibrary", () =>
-  withVendor(async ({ engine }) => {
-    const status = (await engine.ask("account", "status", {})).body;
-    assert.equal(status.display_name, "web_hosted_echo_shared__display_name");
-    assert.deepEqual(status.notice, [{ key: "web_hosted_echo_shared__notice" }]);
-    assert.equal(status.state, "unchecked", "the state was not unchecked before any routes ask");
-    assert.equal(status.install, true, "the account offers no install though its translator gives a command");
-    assert.equal(status.login, true, "the account offers no login though its facts name login arguments");
-    assert.equal(status.refresh, false, "the account offers a refresh though its facts name no model-list arguments");
-  }));
-
 // A hook of the CLI on a shared process reaches the owner of the call it names, under the key of the process.
 test("CliHostSlice.AHookOnASharedProcessReachesTheAgentOfTheCallItNames", async () => {
   const vendor = await loadVendor("hosted_echo_shared");
@@ -262,95 +249,6 @@ function installs(engine) {
   }));
   return { runs, awaitRuns: (count) => engine.changed(() => runs.length >= count, `${count} installer run(s)`) };
 }
-
-// An install the user said yes to: the question shows the command the translator gives for this platform, under an id the host minted;
-// the install ask reaches the library, which holds the plugin and runs exactly that command through the installer capability; and
-// the ask ends "installed" only once the installer has ended with 0.
-test("CliHostSlice.AnInstallAskHoldsThePluginAndRunsTheInstaller", () =>
-  withVendor(async ({ engine, id }) => {
-    const { runs, awaitRuns } = installs(engine);
-    const { argv } = (await engine.ask("account", "install_argv", {})).body;
-    assert.ok(Array.isArray(argv) && argv.length === 2 && argv[0].startsWith("shared_cli_setup") && argv[1] === "--quiet", JSON.stringify(argv));
-    const installId = await engine.mintInstall(argv);
-    assert.ok(installId, "no install id was minted for the question");
-    let ended = false;
-    const install = engine.ask("account", "install", { install_id: installId }).then((answer) => { ended = true; return answer; });
-    await awaitRuns(1);
-    assert.equal(runs.length, 1);
-    assert.equal(runs[0].plugin, id);
-    assert.deepEqual(runs[0].argv, argv, "the installer ran another command than the question showed");
-    // The plugin is held while the installer runs: the install ask is not answered until the installer ends.
-    assert.ok(!ended, "the install ask ended before its installer did");
-    runs[0].finish(0);
-    const outcome = (await install).body;
-    assert.equal(outcome.code, "installed", outcome.detail);
-  }));
-
-// A vendor whose facts name no update command has nothing to update: its status offers no update, the update question stores no
-// command and mints no id, and an update ask answers nothing_to_update without holding the plugin or running the installer.
-test("CliHostSlice.AVendorThatNamesNoUpdateCommandHasNothingToUpdate", () =>
-  withVendor(async ({ engine, id }) => {
-    const { runs } = installs(engine);
-    assert.equal((await engine.ask("account", "status", {})).body.update, false, "the status offers an update though the facts name no update command");
-    assert.equal((await engine.ask("account", "update_argv", {})).body.install_id, "", "a command was stored for a vendor with no update command");
-    const outcome = (await engine.ask("account", "update", { install_id: "update-never-offered" })).body;
-    assert.equal(outcome.code, "nothing_to_update", outcome.detail);
-    assert.equal(runs.length, 0, "the installer ran for a vendor with no update command");
-    assert.ok(!engine.bus.some((line) => line.bus === `plugin.${id}.process_waiting`), "an update that had nothing to run held the plugin");
-  }));
-
-// The update question shows the command the vendor's facts name and nothing more: the plugin offers its program with the facts'
-// update arguments to the installer, which resolves the program and stores the path then the arguments under the id the question
-// carries; each question is a new offer. The status offers the update while the program is installed.
-test("CliHostSlice.TheUpdateQuestionShowsTheCommandThePluginOffered", () =>
-  withVendor(async ({ engine }) => {
-    const { runs, awaitRuns } = installs(engine);
-    const first = (await engine.ask("account", "update_argv", {})).body.install_id;
-    assert.ok(first, "no update command was stored for the question");
-    const second = (await engine.ask("account", "update_argv", {})).body.install_id;
-    assert.notEqual(second, first, "two questions shared an id");
-    assert.equal((await engine.ask("account", "status", {})).body.update, true, "the status offers no update though the facts name one and the program is installed");
-    // The stored command is what the installer runs for that id once the user approved it.
-    assert.equal((await engine.approve("shared_cli", ["upgrade"])).ok, true);
-    const updated = engine.ask("account", "update", { install_id: first });
-    await awaitRuns(1);
-    assert.deepEqual(runs[0].argv, ["/ram/bin/shared_cli", "upgrade"], "the question shows another command than the facts name");
-    runs[0].finish(0);
-    assert.equal((await updated).body.code, "updated");
-  }, "hosted_echo_shared", (facts) => { facts.update_args = ["upgrade"]; facts.status_args = []; }));
-
-// The status offers no update when the program is nowhere: there is nothing installed to update.
-test("CliHostSlice.TheStatusOffersNoUpdateForAProgramThatIsNotInstalled", async () => {
-  const vendor = await loadVendor("hosted_echo_shared", { edit: (facts) => { facts.update_args = ["upgrade"]; facts.status_args = []; }, programs: {} });
-  try {
-    const status = (await vendor.engine.ask("account", "status", {})).body;
-    assert.equal(status.update, false, "the status offers an update of a program that is not installed");
-    assert.equal((await vendor.engine.ask("account", "update_argv", {})).body.install_id, "", "a command was stored for a program that is nowhere");
-  } finally {
-    vendor.engine.stop();
-  }
-});
-
-// An update the user said yes to: the plugin is asked to run that id, the installer runs exactly the command the question showed
-// (an offered id the user has not approved is refused by the installer), and the ask ends "updated" only once the installer ended
-// with 0.
-test("CliHostSlice.AnUpdateAskRunsTheCommandTheQuestionShowed", () =>
-  withVendor(async ({ engine }) => {
-    const { runs, awaitRuns } = installs(engine);
-    const id = (await engine.ask("account", "update_argv", {})).body.install_id;
-    assert.ok(id, "no update command was stored for the question");
-    assert.equal((await engine.approve("shared_cli", ["upgrade"])).ok, true);
-    let ended = false;
-    const update = engine.ask("account", "update", { install_id: id }).then((answer) => { ended = true; return answer; });
-    await awaitRuns(1);
-    assert.equal(runs.length, 1);
-    assert.equal(runs[0].plugin, "hosted_echo_shared");
-    assert.deepEqual(runs[0].argv, ["/ram/bin/shared_cli", "upgrade"], "the installer ran another command than the question showed");
-    await engine.ask("account", "status", {});
-    assert.ok(!ended, "the update ask ended before its installer did");
-    runs[0].finish(0);
-    assert.equal((await update).body.code, "updated");
-  }, "hosted_echo_shared", (facts) => { facts.update_args = ["upgrade"]; facts.status_args = []; }));
 
 // An entry the user wrote in the vendor's own routes list (the routes setting of the vendor's config.json, merged by the host) is
 // brought by the route source beside the routes of the facts' models: under the key "plugin:<vendor>/<register>", with its
@@ -460,49 +358,6 @@ test("CliHostSlice.AProductVendorIsAnsweredFromARecordingUnderTheLibrarysOwnIds"
     // The usage record of a call is the host client's: the body carries the tokens it is made from.
     assert.equal(reply.prompt_tokens, 5);
     assert.equal(reply.completion_tokens, 2);
-  } finally {
-    engine.stop();
-  }
-});
-
-// An OpenCode capture as committed (the older tagged form) plays on the vendor loaded as a product vendor: the replay reads the method
-// each recorded response answers from its tag and answers the library's requests with them; the CLI's own permission request is printed
-// under the CLI's id, and the library answers it under that id; the call ends with the recorded reply. Then an install id minted for the
-// vendor's account runs through it though its translator gives no install command: the installer runs the minted command, and the
-// vendor's install step fills its kept folder. A pin.
-test("CliHostSlice.AnOpencodeCaptureReplaysOnAProductVendorAndAMintedInstallFillsItsKeptFolder", async () => {
-  const vendor = await loadVendor("hosted_product_acp", { edit: productFacts });
-  const { engine } = vendor;
-  try {
-    const { runs, awaitRuns } = installs(engine);
-    const call = engine.post(turn(vendor, "read the notes"));
-    const spawned = await engine.nextSpawn();
-    const process = server(spawned);
-    const session = spawned.folder;
-    const replay = AcpReplay.ofNdjson(readCapture("opencode_cli", "server.ndjson")).withFolder("<session>", session);
-    assert.ok(replay.steps.length > 0);
-    assert.ok(await replay.play(process), replay.why);
-    const reply = (await call).body;
-    assert.ok(!reply.error, reply.error);
-    assert.equal(reply.content, "The first line is line one.");
-    assert.equal(replay.matched.length, 3, "the tags did not stand for initialize, session/new and session/prompt");
-    assert.ok(process.lines().some((line) => line && typeof line === "object" && line.method === undefined && line.id === 0),
-      "the CLI's request was not answered under its own id");
-
-    const argv = ["acp_cli_setup", "--quiet"];
-    const installId = await engine.mintInstall(argv);
-    assert.ok(installId, "no install id was minted");
-    const install = engine.ask("account", "install", { install_id: installId });
-    await awaitRuns(1);
-    assert.deepEqual(runs[0].argv, argv);
-    runs[0].finish(0);
-    const step = await engine.nextSpawn();
-    assert.ok(step.argv.includes("install-step"), "the install step ran another command than the vendor's");
-    assert.ok(step.folder, "the install step ran in no folder");
-    step.exit(0);
-    const outcome = (await install).body;
-    assert.equal(outcome.code, "installed", outcome.detail);
-    assert.equal((await engine.folderRead(`${step.folder}/install/probe.txt`)).text, "probe\n");
   } finally {
     engine.stop();
   }

@@ -10,18 +10,20 @@
 //                        and its own settings from it. Answers nothing.
 //   stop()               the plugin is going: every kept conversation and session is ended politely, then the host releases what is left.
 //   onProvide(ask)       one ask of the host ({slot, call, id, params}). Answers at once with nothing; the answer
-//                        comes later as an op (turn.delta, turn.end, provide.progress, provide.answer). A turn of slot
+//                        comes later as an op (turn.delta, turn.end, provide.answer). A turn of slot
 //                        llm_style goes to call.js; the route_source ask `routes` goes to probe.js, whose answer is
 //                        posted here, and `registered` (an ask no one waits on) to routes.js; every ask of slot
 //                        account goes to account.js.
 //   onCapability(event)  one event of the host (process.line, process.exit, run.done, timer, relay.*, serve.verdict,
-//                        serve.answer, loopback.answer, install.done, console.closed, process.reaped ...), handed to the
+//                        serve.answer, loopback.answer, install.done, installer.answered, console.closed, section.pressed,
+//                        process.reaped ...), handed to the
 //                        reactor, which settles the key each names.
 //
 // The library keeps no state outside its modules: reactor.js talks to the host, facts.js knows the vendor and the
 // settings, table.js holds processes and seats, session.js runs a turn on a seat, call.js runs a call, events.js
 // folds a call's events into its answer, hold.js runs the short commands and holds the CLI alone, probe.js checks the
-// CLI and its routes, routes.js knows the plugin's routes, account.js answers the account's asks.
+// CLI and its routes, routes.js knows the plugin's routes, account.js answers the account's asks, section.js writes the plugin's
+// section of Settings, Accounts and acts on its presses, targets.js lists the commands the manifest registered.
 
 import * as reactor from "./lib/reactor.js";
 import * as facts from "./lib/facts.js";
@@ -33,6 +35,7 @@ import * as routes from "./lib/routes.js";
 import * as account from "./lib/account.js";
 import * as update from "./lib/update.js";
 import * as warm from "./lib/warm.js";
+import * as section from "./lib/section.js";
 
 /** The words of whatever was thrown, for a log line. */
 function describe(failure) {
@@ -135,6 +138,10 @@ export function runCli(vendor) {
     start: function (params) {
       facts.configure(params);
       conversation.configure(params);
+      // The plugin's section of Settings, Accounts: pushed now and again with every status answer.
+      Promise.resolve().then(section.start).catch(function (failure) {
+        console.warn("cli_host: the section of " + facts.pluginId() + " was not set at start: " + describe(failure));
+      });
       // What the engine would use for chat now, for a plugin that loads after the last event: asked once, off the start.
       Promise.resolve().then(warm.atLoad).catch(function (failure) {
         console.warn("cli_host: " + facts.pluginId() + ": the routes of the roles were not asked: " + describe(failure));

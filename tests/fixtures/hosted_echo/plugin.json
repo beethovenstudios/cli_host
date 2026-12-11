@@ -23,5 +23,14 @@
     "relay": {},
     "serve": {},
     "locale": { "prefix": "web_hosted_echo__" }
+  },
+  "targets": {
+    "login": { "act": "console", "program": "echo_cli", "args": ["login"] },
+    "update": { "act": "update", "program": "echo_cli", "args": ["upgrade"] },
+    "install": {
+      "act": "install",
+      "windows": { "program": "C:\\echo\\install_echo.exe", "args": ["install"] },
+      "posix": { "program": "/usr/local/bin/install_echo", "args": ["install"] }
+    }
   }
 }

@@ -25,5 +25,14 @@
     "relay": {},
     "serve": {},
     "locale": { "prefix": "web_hosted_echo_shared__" }
+  },
+  "targets": {
+    "login": { "act": "console", "program": "shared_cli", "args": ["login"] },
+    "update": { "act": "update", "program": "shared_cli", "args": ["selfupdate"] },
+    "install": {
+      "act": "install",
+      "windows": { "program": "C:\\echo\\install_shared.exe", "args": ["install"] },
+      "posix": { "program": "/usr/local/bin/install_shared", "args": ["install"] }
+    }
   }
 }

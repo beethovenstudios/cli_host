@@ -360,16 +360,6 @@ test("CliHost.EachProductVendorIsProbedUsableOnItsProcessModeAlone", async () =>
 
 // ---- the account -------------------------------------------------------------------------------------------------------------
 
-// A vendor whose translator gives no install command for this platform offers no install: its status says so, and the install
-// question shows no command.
-test("CliHostRoutes.AnAccountWithNoInstallCommandForThisPlatformOffersNone", () =>
-  withRig("hosted_echo_loopback", {}, async ({ engine }) => {
-    const status = (await engine.ask("account", "status", {})).body;
-    assert.equal(status.install, false, "an install is offered with no install command for this platform");
-    const question = (await engine.ask("account", "install_argv", {})).body;
-    assert.deepEqual(question.argv ?? [], [], "the question shows a command the translator never gave");
-  }));
-
 // ---- the model list ----------------------------------------------------------------------------------------------------------
 
 /** The state "models" of hosted_echo seeded with the ids @p list. */
