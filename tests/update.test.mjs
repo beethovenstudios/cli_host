@@ -272,6 +272,27 @@ test("CliHostUpdateAtLoad.WhenDueAndTheCliInUseTheUpdateIsPutOffAndNotKept", () 
     assert.equal(await engine.stateRead("hosted_echo_shared", "update"), null, "a try was kept for an update that was put off");
   }));
 
+// A yes given while an agent rides the CLI is kept: the update does not run then, and runs once, with the command shown, when the
+// process that held the CLI ends.
+test("CliHostUpdateAtLoad.AnApprovedUpdatePutOffWhileTheCliIsInUseRunsOnceWhenItIsFree", () =>
+  withUpdateVendor(() => {}, async ({ engine, installs, awaitRuns, id }) => {
+    await routesAndList(engine);
+    const [asked] = await engine.awaitConsents(1);
+    const call = engine.post(turn({ id }, "RIDING"));
+    const riding = server(await engine.nextSpawn());
+    const callId = await riding.awaitCall("RIDING");
+    engine.answerConsent(asked.id, "yes");
+    await afterTheAnswer(engine);
+    assert.deepEqual(installs, [], "an update ran while an agent rode the CLI");
+    riding.answer(callId, "done");
+    await call;
+    riding.exit(0);
+    const runs = await awaitRuns(1);
+    assert.deepEqual(runs[0].argv, UPDATE_ARGV, "the update that waited ran another command than the one shown");
+    await finishInstall(engine, runs[0], 0);
+    assert.equal(installs.length, 1, "the update ran more than once");
+  }));
+
 // An update that fails is kept as failed with its try's time, and the model list there was stays: it is not read again after a
 // failed update.
 test("CliHostUpdateAtLoad.AFailedUpdateIsKeptAsFailedAndTheListThereWasStays", () =>
