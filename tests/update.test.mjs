@@ -293,6 +293,51 @@ test("CliHostUpdateAtLoad.AnApprovedUpdatePutOffWhileTheCliIsInUseRunsOnceWhenIt
     assert.equal(installs.length, 1, "the update ran more than once");
   }));
 
+// A CLI whose facts say its updater runs beside running instances (the update_beside_running fact) is updated at once on the
+// person's yes, whatever of the plugin is open: the update is never put off, and no agent riding the CLI is ended or waited for.
+test("CliHostUpdateAtLoad.AnUpdateThatMayRunBesideTheCliRunsAtOnceWhileAnAgentRidesIt", () =>
+  withUpdateVendor((facts) => { facts.update_beside_running = true; }, async ({ engine, awaitRuns, id }) => {
+    await routesAndList(engine);
+    const [asked] = await engine.awaitConsents(1);
+    const call = engine.post(turn({ id }, "RIDING"));
+    const riding = server(await engine.nextSpawn());
+    const callId = await riding.awaitCall("RIDING");
+    engine.answerConsent(asked.id, "yes");
+    const runs = await awaitRuns(1);
+    assert.deepEqual(runs[0].argv, UPDATE_ARGV, "the update that ran beside the CLI ran another command than the one shown");
+    assert.equal(runs[0].purpose, "update");
+    // The agent that rode the CLI was not ended by the update: it still answers its call.
+    riding.answer(callId, "done");
+    await call;
+    await finishInstall(engine, runs[0], 0);
+    const kept = await engine.stateRead("hosted_echo_shared", "update");
+    assert.equal(kept?.outcome, "updated", "the update's try was not kept");
+  }));
+
+// A CLI whose updater cannot run beside running instances takes the plugin's hold at the yes: an agent that arrives while the update
+// waits for the agents already riding is held at the gate and starts no process, and the update runs when the riding agent ends.
+test("CliHostUpdateAtLoad.AnUpdateThatMustWaitHoldsTheCliAtOnceSoNoNewAgentJoinsIt", () =>
+  withUpdateVendor(() => {}, async ({ engine, awaitRuns, id }) => {
+    await routesAndList(engine);
+    const [asked] = await engine.awaitConsents(1);
+    const call = engine.post(turn({ id }, "RIDING"));
+    const riding = server(await engine.nextSpawn());
+    const callId = await riding.awaitCall("RIDING");
+    engine.answerConsent(asked.id, "yes");
+    await afterTheAnswer(engine);
+    const newcomer = engine.post(turn({ id }, "NEWCOMER"));
+    newcomer.catch(() => {});
+    await afterTheAnswer(engine);
+    assert.equal(riding.callOf("NEWCOMER"), "", "an agent joined the CLI while the update waited for the agents riding it");
+    assert.equal(engine.spawned(), 0, "an agent started a process while the update waited for the agents riding it");
+    riding.answer(callId, "done");
+    await call;
+    riding.exit(0);
+    const runs = await awaitRuns(1);
+    assert.deepEqual(runs[0].argv, UPDATE_ARGV, "the update that waited ran another command than the one shown");
+    await finishInstall(engine, runs[0], 0);
+  }));
+
 // An update that fails is kept as failed with its try's time, and the model list there was stays: it is not read again after a
 // failed update.
 test("CliHostUpdateAtLoad.AFailedUpdateIsKeptAsFailedAndTheListThereWasStays", () =>
