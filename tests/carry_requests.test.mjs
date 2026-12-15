@@ -267,17 +267,17 @@ const NO_TURN = "[no-turn]";
 
 const RPC = "[rpc]";
 
-// A carried subagent's usage is the share of a call the host already counted: it is filed under the subagent's route with counts_call
-// false, so the day's call count does not move for it; the host's own turn is one more call.
-test("CliHostCarry.ACarriedSubagentsUsageIsFiledAsNotCountingACall", () =>
+// A carried subagent's usage is the share of a call the host already counted, and rides that call's answer: the host files the call's usage from
+// it, so the plugin files none for a subagent whose call is open (it would count twice). The host's own turn is one more call, filed as before.
+test("CliHostCarry.ACarriedSubagentsUsageRidesItsCallsAnswerAndIsNotFiled", () =>
   withHost(HOST, {}, async (rig) => {
     const x = rig.call("chat", "TEXT-OF-X");
     const proc = await rig.process(0);
     assert.ok((await startSubagent(rig, proc, 0, "u1", "a1")).allow);
     proc.say([{ ...usageEvent(7, 0, 3), caller: "a1" }, hostOwnUsage()]);
-    await rig.engine.awaitUsage((lines) => lines.some((one) => one.tokens_in === 4) && lines.some((one) => one.tokens_in === 7));
+    await rig.engine.awaitUsage((lines) => lines.some((one) => one.tokens_in === 4));
+    assert.ok(!rig.engine.usage.some((record) => record.tokens_in === 7), "a carried subagent's usage was filed beside the call's answer that carries it");
     for (const record of rig.engine.usage) {
-      if (record.tokens_in === 7) assert.equal(record.counts_call, false, "a carried subagent's usage counted as one more call");
       if (record.tokens_in === 4) assert.equal(record.counts_call, true, "the host's own turn did not count as a call");
     }
     assert.equal(await doneAfterSettle(rig, x), false);
