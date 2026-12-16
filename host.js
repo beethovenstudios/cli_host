@@ -34,6 +34,7 @@ import * as probe from "./lib/probe.js";
 import * as routes from "./lib/routes.js";
 import * as account from "./lib/account.js";
 import * as update from "./lib/update.js";
+import * as signin from "./lib/signin.js";
 import * as warm from "./lib/warm.js";
 import * as section from "./lib/section.js";
 
@@ -70,7 +71,11 @@ function answerRoutes(ask) {
       function (body) {
         answer(ask.id, body);
         // The answer is sent first: what a load owes after it (the question, the update, the model list) never holds the
-        // registry's wait.
+        // registry's wait. The login's offer comes first, for an answer with no routes too (a logged out CLI that brings none),
+        // and the update's turn is the routes' alone.
+        signin.atLoad().catch(function (failure) {
+          console.warn("cli_host: the login offer of " + facts.pluginId() + " failed: " + describe(failure));
+        });
         if (body !== null && typeof body === "object" && Array.isArray(body.routes) && body.routes.length > 0) {
           update.atLoad().catch(function (failure) {
             console.warn("cli_host: what " + facts.pluginId() + " owes at load failed: " + describe(failure));

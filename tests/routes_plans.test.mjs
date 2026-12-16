@@ -8,6 +8,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { loadVendor, provenFacts, turn, vendorFacts } from "./cli_server.mjs";
+import { makeWorld, play, withLoginFile, withStatusCommand } from "./module_world.mjs";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const FAR = "http://127.0.0.1:1/";
 
@@ -599,3 +603,113 @@ test("CliHostRoutes.ARouteEntryCarriesNoWordOfCoordinatingOrDelegating", () =>
       for (const word of ["coordinates", "coordinates_reason", "delegate"]) assert.ok(!(word in one), `a route entry still carries ${word}: ${JSON.stringify(one)}`);
     }
   }));
+
+// ---- a login file: a plugin with no status command reads logged out while its file is absent ---------------------------------------------
+
+/** An engine with hosted_echo loaded and the module world's host answering for it; @p world are the host's options. */
+async function withModuleWorld(edit, world, body) {
+  const vendor = await loadVendor("hosted_echo", { edit });
+  try {
+    return await body(vendor.engine, makeWorld(vendor.engine, { edit, ...world }));
+  } finally {
+    vendor.engine.stop();
+  }
+}
+
+/** The state the account shows and how the routes of an ask came (checked or not), after the routes ask in @p body's script. */
+const AFTER_ROUTES = `
+const routes = await routesAsk();
+globalThis.bvnCase = JSON.stringify({ state: probe.summary().state, routes: routes.routes.map((one) => ({ checked: one.checked })) });
+`;
+
+// No status command and a login file whose link the grant names: the file absent reads logged out, and the routes are still brought, unchecked,
+// exactly as they are with no status command today; only the state word changes. The presence is asked of the link the facts name.
+test("CliHostRoutes.AnAbsentLoginFileReadsLoggedOutAndTheRoutesAreStillBroughtUnchecked", () =>
+  withModuleWorld(withLoginFile, { present: false }, async (engine, world) => {
+    const value = await play(engine, AFTER_ROUTES);
+    assert.deepEqual(world.argsOf("folder.home_present"), [{ link: "login" }]);
+    assert.equal(value.state, "logged_out");
+    assert.ok(value.routes.length > 0, "a logged out plugin with a login file brought no route");
+    assert.ok(value.routes.every((one) => one.checked === false), "the routes were checked on the strength of an absent file");
+  }));
+
+// A file that is there proves nothing (a token can have expired), and a refusal of the ask is not a finding: both read as today, unchecked.
+for (const [name, present] of [["APresentLoginFile", true], ["ARefusedPresenceAsk", "refuse"]]) {
+  test(`CliHostRoutes.${name}LeavesTheStateUnchecked`, () =>
+    withModuleWorld(withLoginFile, { present }, async (engine, world) => {
+      const value = await play(engine, AFTER_ROUTES);
+      assert.equal(world.argsOf("folder.home_present").length, 1, "the file was not asked about");
+      assert.equal(value.state, "unchecked");
+      assert.ok(value.routes.length > 0);
+    }));
+}
+
+// A named status command always wins: the file is not asked about, and the command's reading is the state.
+test("CliHostRoutes.ANamedStatusCommandWinsOverTheLoginFile", () =>
+  withModuleWorld((facts) => { withStatusCommand(facts); facts.login_file = "login"; }, {}, async (engine, world) => {
+    const value = await play(engine, `
+await statusIs(${JSON.stringify(SUBSCRIBED)});
+globalThis.bvnCase = JSON.stringify({ state: probe.summary().state });
+`);
+    assert.equal(value.state, "ready");
+    assert.deepEqual(world.argsOf("folder.home_present"), [], "the file was asked about beside a status command");
+  }));
+
+// The check made at a person's answer: with no status command it asks the file again, and the state the section shows is the new one.
+test("CliHostRoutes.RecheckAsksTheLoginFileAgainAndSetsTheState", () =>
+  withModuleWorld(withLoginFile, { present: false }, async (engine, world) => {
+    const value = await play(engine, `
+await routesAsk();
+const before = probe.summary().state;
+bvn.call("world.set", { present: true });
+const now = await probe.recheck();
+globalThis.bvnCase = JSON.stringify({ before, now, shown: probe.summary().state });
+`);
+    assert.equal(value.before, "logged_out");
+    assert.equal(value.now, "unchecked", "recheck did not read the file again");
+    assert.equal(value.shown, "unchecked", "the state the section shows was not set by the check");
+    assert.equal(world.argsOf("folder.home_present").length, 2);
+  }));
+
+// With a status command, the check runs the command again (its new reading is the state); one that did not run now keeps the last verdict.
+test("CliHostRoutes.RecheckRunsTheStatusCommandAgainAndSetsTheState", () =>
+  withModuleWorld(withStatusCommand, {}, async (engine, world) => {
+    const value = await play(engine, `
+await statusIs(${JSON.stringify(LOGGED_OUT)});
+const before = probe.summary().state;
+const again = probe.recheck();
+await turn();
+ran("run2", ${JSON.stringify(SUBSCRIBED)});
+const now = await again;
+globalThis.bvnCase = JSON.stringify({ before, now, shown: probe.summary().state });
+`);
+    assert.equal(value.before, "logged_out");
+    assert.equal(value.now, "ready", "recheck did not run the status command again");
+    assert.equal(value.shown, "ready");
+    assert.equal(world.argsOf("process.run").length, 2);
+  }));
+
+// ---- the plugins that name a login file ---------------------------------------------------------------------------------------------
+
+/** The folder holding the plugins' clones: BVN_PLUGIN_CHECKOUTS, else the folder beside this library's. */
+const CHECKOUTS = process.env.BVN_PLUGIN_CHECKOUTS ?? join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const factsOf = (plugin) => JSON.parse(readFileSync(join(CHECKOUTS, plugin, "cli.json"), "utf8"));
+const manifestOf = (plugin) => JSON.parse(readFileSync(join(CHECKOUTS, plugin, "plugin.json"), "utf8"));
+
+// Grok and Codex have no status command: each names the link its grant holds for the CLI's login file, with the line that says where it comes from.
+for (const plugin of ["grok_cli", "codex_cli"]) {
+  test(`CliHostRoutes.${plugin}NamesTheLoginLinkItsGrantHolds`, () => {
+    const all = factsOf(plugin);
+    assert.equal(all.login_file, "login", `${plugin} names no login file`);
+    assert.deepEqual(all.status_args ?? [], [], "a status command wins over the file, which would then never be read");
+    assert.ok(Object.hasOwn(manifestOf(plugin).capabilities.folder.home_links, "login"), "the grant holds no link of that name");
+    assert.ok(typeof all.sources?.login_file === "string" && all.sources.login_file !== "", `${plugin} gives no source for login_file`);
+  });
+}
+
+// No other plugin gains it: Claude Code, Antigravity, Copilot and OpenCode read their state by their own commands.
+for (const plugin of ["claude_code_cli", "antigravity_cli", "copilot_cli", "opencode_cli"]) {
+  test(`CliHostRoutes.${plugin}NamesNoLoginFile`, () => {
+    assert.ok(!("login_file" in factsOf(plugin)), `${plugin} names a login file`);
+  });
+}
