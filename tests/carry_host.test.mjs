@@ -782,6 +782,32 @@ test("CliHostCarry.ACarriedCallWhoseHostTheHostCallsNotLiveIsCarriedOnANewHost",
     await rig.engine.awaitBus(ended);
   }));
 
+// A carried request whose line the host has not read when the host ends: no start of its subagent was heard and nothing ran, so the host's end
+// tells nothing against the request, and it is carried on a new host process; the call does not fail with the old host's end. This is the window a
+// call seated just as Claude Code exits lands in. The order is fixed by the steps (the line is written and its ticket seen, then the host ends,
+// then the plugin has read the exit), with no timing.
+test("CliHostCarry.ACarriedRequestWhoseHostEndsBeforeItsSubagentStartedIsCarriedOnANewHost", () =>
+  withHost(HOST, {}, async (rig) => {
+    const ended = `plugin.${HOST}.process_ended`;
+    const first = rig.call("chat", "REQ-ONE");
+    const proc = await rig.process(0);
+    await awaitTickets(proc, 1);
+    assert.ok((await runSubagent(rig, proc, 0, distinct(ticketsOf(proc))[0], "u1", "a1", "carried one")).allow);
+    assert.equal((await first).body.content, "carried one");
+
+    const second = rig.call("reviewer", "REQ-TWO");
+    await awaitTickets(proc, 2);
+    proc.exit(0);
+    await rig.engine.awaitBus(ended);
+    assert.equal(await doneAfterSettle(rig, second), false, "the carried request ended with the old host's end instead of being carried on a new host");
+
+    const renewed = await rig.process(1);
+    await awaitTickets(renewed, 1);
+    assert.ok((await runSubagent(rig, renewed, 1, distinct(ticketsOf(renewed))[0], "u2", "a2", "carried two")).allow);
+    assert.equal((await second).body.content, "carried two");
+    assert.equal(rig.spawns(), 2, "more than one new host was started for the request");
+  }));
+
 // ---- a served process leaves nothing behind ----------------------------------------------------------------------------------
 
 // A served process that exits leaves no relay key open: a hook that arrives on its key afterwards is answered with a denial and
