@@ -597,3 +597,48 @@ test("CliHostContext.AnOpensFilesAreWrittenInTheSessionsOwnFolderBeforeItsFirstM
     const { removed } = await engine.folderLog();
     assert.ok(removed.includes(own), "the session's folder outlived its release");
   }));
+
+/** An engine on hosted_echo_shared whose server mode (the mode a plain call takes on that plugin's one process) takes the context channel
+ *  @p channel; the calls @p body sends are served to the agents it names. */
+async function withSharedServer(channel, body) {
+  const vendor = await loadVendor("hosted_echo_shared", { edit: (facts) => { facts.modes.server.context = channel; } });
+  const { engine } = vendor;
+  engine.onExit("serve", (frame) => {
+    if (frame.op === "open_key") return { ok: true, stage_root: `/ram/served/${frame.key}/project`, working_dir: "", server_name: "bvn", served: [] };
+    if (frame.op === "serve") return { allow: true };
+    return {};
+  });
+  try {
+    await body({ vendor, engine });
+  } finally {
+    engine.stop();
+  }
+}
+
+/** Sends one plain call (no named conversation) whose last message carries @p segments, waits until the process holds its open line, reads the
+ *  context its model request is handed, and answers and ends the call before it returns that context. */
+async function plainCallContext({ vendor, engine }, text, segments) {
+  const call = engine.post(turn(vendor, text, { messages: [message("user", text, segments)] }));
+  const process = server(await engine.nextSpawn());
+  const id = await process.awaitCall(text);
+  assert.ok(id, "the process was never given the plain call's open line");
+  const context = contextOf((await engine.hook("run-key-1", contextHook(id))).out);
+  process.answer(id, "done");
+  assert.ok(!(await call).body.error);
+  return context;
+}
+
+// A plain call that holds no conversation plans like the carried and the conversation paths: its bound segment rides its own turn, so the
+// model request's context holds it.
+test("CliHostContext.APlainCallsBoundSegmentReachesItsContext", () =>
+  withSharedServer("invocation", async (rig) => {
+    const context = await plainCallContext(rig, "PLAIN-TEXT", [bound("front", "FRONT-OF-THE-PLAIN-CALL")]);
+    assert.ok(has(context, "FRONT-OF-THE-PLAIN-CALL"), `a plain call's bound segment never reached its plan: ${context}`);
+  }));
+
+// The same plain call with a live (unbound) segment: it reaches the context as it always did.
+test("CliHostContext.APlainCallsLiveSegmentReachesItsContext", () =>
+  withSharedServer("invocation", async (rig) => {
+    const context = await plainCallContext(rig, "PLAIN-TEXT", [memory("memory:fact:5:1", "MEM-OF-THE-PLAIN-CALL")]);
+    assert.ok(has(context, "MEM-OF-THE-PLAIN-CALL"), `a plain call's live segment did not reach its context: ${context}`);
+  }));
