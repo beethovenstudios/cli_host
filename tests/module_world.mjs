@@ -45,6 +45,7 @@ const OPS = {
     Object.assign(world, frame.args);
     return ok();
   },
+  "folder.make": (world) => (world.make === undefined ? ok() : asAnswer(world.make(world))),
   "process.run": (world) => {
     world.runs += 1;
     return ok({ id: "run" + world.runs });
@@ -54,7 +55,7 @@ const OPS = {
 /**
  * The host of a module world on @p engine: answers the ops of the modules and keeps what was asked. options: edit (a facts editor), present
  * (what folder.home_present answers: true, false or "refuse"), ask (a function of the ask's args answering { result } or { error }), open (the same
- * for console.open), targets (the ids the manifest registered), program (where process.locate finds the program, "" for nowhere).
+ * for console.open), make (the same for folder.make, the first op a process start asks; the default answers an empty result), targets (the ids the manifest registered), program (where process.locate finds the program, "" for nowhere).
  */
 export function makeWorld(engine, options = {}) {
   const world = {
@@ -66,6 +67,7 @@ export function makeWorld(engine, options = {}) {
     present: options.present ?? false,
     ask: options.ask ?? (() => ({ result: { asked: true } })),
     open: options.open ?? (() => ({ result: { console_id: "c" + world.opened } })),
+    make: options.make,
     targets: options.targets ?? ["login", "update", "install"],
     program: options.program ?? "/ram/bin/echo_cli",
     /** The args of every op named @p name, in order. */
