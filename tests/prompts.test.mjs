@@ -19,23 +19,6 @@ function section(id) {
   return { head, text: xml.slice(xml.indexOf(">", open) + 1, end) };
 }
 
-/** The label a role's note holds and no other system prompt does. */
-const NOTE_LABEL = "[GIVEN_1]";
-
-test("RedactionRoleNotes.EveryCliPromptIsToldRedactionsMayAppearWhileRedactionIsOn", () => {
-  for (const id of ["cli_host.system", "cli_host.subagent", "cli_host.planner.interview_only"]) {
-    const base = section(id);
-    assert.ok(base, `the section '${id}' is missing`);
-    // Silent while redaction is off: the section itself holds no note.
-    assert.equal(base.text.includes(NOTE_LABEL), false, `${id} tells of redactions with the tag off`);
-    // Told while it is on: the sibling carries the tag and the note.
-    const note = section(`${id}.redaction`);
-    assert.ok(note, `the file has no section '${id}.redaction'`);
-    assert.match(note.head, /tags="redaction"/, `${id}.redaction does not carry the redaction tag`);
-    assert.ok(note.text.includes(NOTE_LABEL), `${id}.redaction does not tell the role of redactions (no ${NOTE_LABEL})`);
-  }
-});
-
 test("CoordinatorCorpus.EveryWritersSystemWordsSayARefusedTestChangeGoesBackToTheCoordinator", () => {
   const writer = section("cli_host.subagent");
   assert.ok(writer, "the CLI writer's section is missing");

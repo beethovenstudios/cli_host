@@ -1,0 +1,36 @@
+{
+  "manifest": 1,
+  "id": "hosted_echo_said",
+  "name": "Hosted Echo",
+  "version": "0.1.0",
+  "api": 1,
+  "entry": "main.js",
+  "requires": ["cli_host"],
+  "provides": {
+    "llm_style": { "styles": ["cli"] },
+    "route_source": {},
+    "account": {}
+  },
+  "capabilities": {
+    "process": { "programs": ["echo_cli"], "max_live": 1, "per": "plugin" },
+    "folder": {},
+    "clock": {},
+    "usage": {},
+    "config": {},
+    "prompts": {},
+    "installer": {},
+    "console": {},
+    "relay": {},
+    "serve": {},
+    "locale": { "prefix": "web_hosted_echo_said__" }
+  },
+  "targets": {
+    "login": { "act": "console", "program": "echo_cli", "args": ["login"] },
+    "update": { "act": "update", "program": "echo_cli", "args": ["upgrade"] },
+    "install": {
+      "act": "install",
+      "windows": { "program": "C:\\echo\\install_echo.exe", "args": ["install"] },
+      "posix": { "program": "/usr/local/bin/install_echo", "args": ["install"] }
+    }
+  }
+}

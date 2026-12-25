@@ -212,7 +212,7 @@ test("CliHostLoopback.ReadFromTheNamedLog", () =>
     assert.equal(rig.echo.posted.length, 0, "a request was posted before the log named a port");
     rig.seedLog(0, rig.portNamed());
     assert.ok(await rig.drive(() => call.done));
-    assert.equal(call.result.content, "echo:user:\nA", JSON.stringify(call.result));
+    assert.equal(call.result.content, "echo:A", JSON.stringify(call.result));
     assert.equal(rig.echo.posted[0].path, "/echo/Ready", "the readiness check was not the first request");
     for (const request of rig.echo.posted) assert.equal(request.port, PORT, `${request.path} went to another port`);
   }));
@@ -231,7 +231,7 @@ test("CliHostLoopback.NoPortWithinStartClockFailsTheStart", () =>
     const again = rig.submit("B");
     await rig.up(1);
     assert.ok(await rig.drive(() => again.done));
-    assert.equal(again.result.content, "echo:user:\nB", JSON.stringify(again.result));
+    assert.equal(again.result.content, "echo:B", JSON.stringify(again.result));
     assert.equal(rig.spawns(), 2, "the next call did not start the process again");
   }));
 
@@ -254,8 +254,8 @@ test("CliHostLoopback.SessionsWaitForReadyNotForEachOther", () =>
     rig.echo.finish(rig.echo.conversationOf("large"));
     rig.echo.finish(rig.echo.conversationOf("small"));
     assert.ok(await rig.drive(() => a.done && b.done));
-    assert.equal(a.result.content, "echo:user:\nA", JSON.stringify(a.result));
-    assert.equal(b.result.content, "echo:user:\nB", JSON.stringify(b.result));
+    assert.equal(a.result.content, "echo:A", JSON.stringify(a.result));
+    assert.equal(b.result.content, "echo:B", JSON.stringify(b.result));
     assert.equal(rig.spawns(), 1);
   }));
 
@@ -266,8 +266,8 @@ test("CliHostLoopback.TwoConversationsOneSpawn", () =>
     const b = rig.submit("B", { route: "route_large", model: "large" });
     await rig.up(0);
     assert.ok(await rig.drive(() => a.done && b.done));
-    assert.equal(a.result.content, "echo:user:\nA", JSON.stringify(a.result));
-    assert.equal(b.result.content, "echo:user:\nB", JSON.stringify(b.result));
+    assert.equal(a.result.content, "echo:A", JSON.stringify(a.result));
+    assert.equal(b.result.content, "echo:B", JSON.stringify(b.result));
     assert.equal(rig.spawns(), 1, "two conversations started two processes");
     assert.equal(rig.echo.count("/echo/Open"), 2);
     assert.equal(rig.echo.count("/echo/Ready"), 1, "the readiness check ran more than once for one process");
@@ -335,8 +335,8 @@ test("CliHostLoopback.TimedOutPostsDoNotEndTheProcess", () =>
     rig.echo.finish(rig.echo.conversationOf("small"));
     rig.echo.finish(rig.echo.conversationOf("large"));
     assert.ok(await rig.drive(() => a.done && b.done));
-    assert.equal(a.result.content, "echo:user:\nA", JSON.stringify(a.result));
-    assert.equal(b.result.content, "echo:user:\nB", JSON.stringify(b.result));
+    assert.equal(a.result.content, "echo:A", JSON.stringify(a.result));
+    assert.equal(b.result.content, "echo:B", JSON.stringify(b.result));
     assert.equal(rig.spawns(), 1);
   }));
 
@@ -357,7 +357,7 @@ test("CliHostLoopback.AProcessWhosePortRefusedIsStartedAgainForTheNextCall", () 
     const next = rig.submit("B");
     await rig.up(1);
     assert.ok(await rig.drive(() => next.done));
-    assert.equal(next.result.content, "echo:user:\nB", JSON.stringify(next.result));
+    assert.equal(next.result.content, "echo:B", JSON.stringify(next.result));
     assert.equal(rig.spawns(), 2, "the next call did not start the process again");
   }));
 
@@ -393,7 +393,7 @@ test("CliHostLoopback.EachReadHandsThePluginOnlyWhatTheLogGained", () =>
     assert.equal(rig.echo.posted.length, 0, "a request was posted from a port line not yet written");
     rig.seedLog(0, `starting\nloading\nlistening on port ${PORT}\n`);
     assert.ok(await rig.drive(() => call.done));
-    assert.equal(call.result.content, "echo:user:\nA", JSON.stringify(call.result));
+    assert.equal(call.result.content, "echo:A", JSON.stringify(call.result));
     assert.equal(rig.echo.count("/echo/Ready"), 1);
     for (const request of rig.echo.posted) assert.equal(request.port, PORT, request.path);
   }));
@@ -548,7 +548,7 @@ test("CliHostLoopback.FreshPerStartOnlyInArgvAndHeader", () =>
     await rig.up(0);
     const token = rig.tokenOf(0);
     assert.ok(await rig.drive(() => first.done));
-    assert.equal(first.result.content, "echo:user:\nA", JSON.stringify(first.result));
+    assert.equal(first.result.content, "echo:A", JSON.stringify(first.result));
     assert.equal(rig.spawns(), 1);
     assert.ok(rig.echo.posted.length > 0, "nothing was posted");
     for (const request of rig.echo.posted) {
@@ -574,7 +574,7 @@ test("CliHostLoopback.FreshPerStartOnlyInArgvAndHeader", () =>
     await rig.up(1);
     const renewed = rig.tokenOf(1);
     assert.ok(await rig.drive(() => second.done));
-    assert.equal(second.result.content, "echo:user:\nB", JSON.stringify(second.result));
+    assert.equal(second.result.content, "echo:B", JSON.stringify(second.result));
     assert.notEqual(renewed, token, "a new start reused the token of the one before");
     assert.ok(rig.echo.posted.length > before);
     for (const request of rig.echo.posted.slice(before)) assert.equal(headerOf(request.headers, TOKEN_HEADER), renewed, request.path);
@@ -635,7 +635,7 @@ test("CliHostLoopback.MissingMethodRefusesUntilTheNextLoad", () =>
     const loaded = rig.submit("C");
     await rig.up(1);
     assert.ok(await rig.drive(() => loaded.done));
-    assert.equal(loaded.result.content, "echo:user:\nC", JSON.stringify(loaded.result));
+    assert.equal(loaded.result.content, "echo:C", JSON.stringify(loaded.result));
     assert.equal(rig.spawns(), 2);
   }));
 
@@ -669,7 +669,7 @@ test("CliHostLoopback.AClosedSessionLeavesNothingInThePluginsState", () =>
     await rig.settle();
     const next = rig.submit("B", { route: "route_large", model: "large" });
     assert.ok(await rig.drive(() => next.done));
-    assert.equal(next.result.content, "echo:user:\nB", JSON.stringify(next.result));
+    assert.equal(next.result.content, "echo:B", JSON.stringify(next.result));
     assert.equal(rig.echo.bodies("/echo/Send").length, sends + 1, "a send other than the next call's followed the close");
     assert.equal(rig.echo.bodies("/echo/Read").length, reads + 1, "a read other than the next call's followed the close");
     assert.ok(!namesConversation(rig.echo.bodies("/echo/Cancel"), conversation), "the closed session's conversation was cancelled");
@@ -850,6 +850,6 @@ test("CliHostLoopback.StopCancelsOneAndEndsItsServedCalls", () =>
     for (const release of releases) release();
     rig.echo.finish(conversationB);
     assert.ok(await rig.drive(() => b.done));
-    assert.equal(b.result.content, "echo:user:\nB", JSON.stringify(b.result));
+    assert.equal(b.result.content, "echo:B", JSON.stringify(b.result));
     assert.equal(rig.spawns(), 1);
   }));

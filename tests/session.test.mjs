@@ -177,8 +177,8 @@ for (const [what, clockRunsOut, firstText] of [
       await rig.settle();
       assert.ok(!process.killed(), "the process that carries another session was killed");
       const second = rig.send("SECOND", "delegate-1");
-      await process.child.awaitStdin(() => process.lines().some((line) => line && typeof line === "object" && line.text === "user:\nSECOND"));
-      const nextCall = process.callOf("user:\nSECOND");
+      await process.child.awaitStdin(() => process.lines().some((line) => line && typeof line === "object" && line.text === "SECOND"));
+      const nextCall = process.callOf("SECOND");
       assert.ok(nextCall, "the next turn was sent into the vendor session whose turn was cut short and may still be running");
       process.answer(nextCall, "echo: SECOND");
       assert.equal((await second).body.content, "echo: SECOND");
@@ -204,14 +204,14 @@ test("CliHostSession.ALateLineOfATurnThatTimedOutIsNeverReadAsTheNextTurns", () 
     rig.advance(500000);
     const other = rig.send("OTHER");
     await process.awaitLines(2);
-    const firstCall = process.callOf("user:\nFIRST");
+    const firstCall = process.callOf("FIRST");
     const otherCall = process.callOf("OTHER");
     assert.ok(firstCall && otherCall);
     rig.advance(401000);
     assert.equal((await first.catch((failure) => failure)).body.finish_reason, "timeout");
     const second = rig.send("SECOND", "delegate-1");
-    await process.child.awaitStdin(() => process.lines().some((line) => line && typeof line === "object" && line.text === "user:\nSECOND"));
-    const nextCall = process.callOf("user:\nSECOND");
+    await process.child.awaitStdin(() => process.lines().some((line) => line && typeof line === "object" && line.text === "SECOND"));
+    const nextCall = process.callOf("SECOND");
     assert.ok(nextCall);
     // The timed-out turn's own reply arrives now, late, and only then the new turn's.
     process.answer(firstCall, "LATE");
@@ -398,8 +398,8 @@ test("CliHostRpc.IdsAllocatedByCpp", () =>
     assert.equal(ids.size, 2, "two requests, two ids");
     // Answer the later request first: the pairing is by id, not by order.
     for (const open of [...opens].reverse()) rpcLine(process, rpcAnswer(open.id, { text: `echo:${open.params.text}` }));
-    assert.equal((await first).body.content, "echo:user:\nA");
-    assert.equal((await second).body.content, "echo:user:\nB");
+    assert.equal((await first).body.content, "echo:A");
+    assert.equal((await second).body.content, "echo:B");
   }));
 
 // A request from the CLI (a permission ask under a string id of the CLI's own) reaches the vendor; the reply the vendor returns

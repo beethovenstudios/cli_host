@@ -142,7 +142,6 @@ export function runCli(vendor) {
   return {
     start: function (params) {
       facts.configure(params);
-      conversation.configure(params);
       // The plugin's section of Settings, Accounts: pushed now and again with every status answer.
       Promise.resolve().then(section.start).catch(function (failure) {
         console.warn("cli_host: the section of " + facts.pluginId() + " was not set at start: " + describe(failure));

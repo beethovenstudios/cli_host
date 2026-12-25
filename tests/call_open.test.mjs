@@ -178,7 +178,7 @@ test("CliHostCall.ANamedCallWithNoProvenConversationModeGoesOnTheTextMode", () =
 // (prompt_chars) is given a transcript that fits: the newest message whole and last, the turns before it while they fit, newest first,
 // and a line saying how many earlier ones were left out.
 test("CliHostCall.ATranscriptPastThePluginsPromptLimitKeepsTheNewestMessageWhole", () =>
-  withCall({ more: (facts) => { facts.prompt_chars = 400; } }, async (rig) => {
+  withCall({ more: (facts) => { facts.prompt_chars = 450; } }, async (rig) => {
     const newest = `NEWEST-GREEN-DIRECTIVE ${"n".repeat(120)}`;
     const call = rig.post([msg("user", `FIRST-RED-DIRECTIVE ${"r".repeat(150)}`), msg("assistant", `RED-REPLY ${"a".repeat(150)}`),
       msg("user", `SECOND-RED ${"s".repeat(40)}`), msg("assistant", `SECOND-REPLY ${"b".repeat(40)}`), msg("user", newest)]);
@@ -187,7 +187,7 @@ test("CliHostCall.ATranscriptPastThePluginsPromptLimitKeepsTheNewestMessageWhole
     assert.ok(transcript.includes(newest), transcript);
     assert.ok(!transcript.includes("FIRST-RED-DIRECTIVE"), `the oldest turn was kept: ${transcript}`);
     assert.ok(transcript.includes("SECOND-REPLY"), `the newest earlier turn that fits was dropped: ${transcript}`);
-    assert.ok(transcript.length <= 400, transcript);
+    assert.ok(transcript.length <= 450, transcript);
     assert.equal(transcript.lastIndexOf(newest), transcript.length - newest.length, "the newest message is not last");
     assert.ok(transcript.includes("2"), `no line says how many were left out: ${transcript}`);
     rig.finishOnce(child, "done");
@@ -207,14 +207,14 @@ test("CliHostCall.ANewestMessagePastTheLimitIsStillGivenWhole", () =>
     await call;
   }));
 
-// The messages of a call's transcript are separated by one blank line, as the transcript of a kept conversation is.
+// The turns of the record stand one to a line, and one blank line stands between the record and the newest message.
 test("CliHostCall.TheMessagesOfATranscriptAreSeparatedByABlankLine", () =>
   withCall({}, async (rig) => {
     const call = rig.post([msg("user", "Q1"), msg("assistant", "A1"), msg("user", "Q2")]);
     const child = await rig.child(0);
     const transcript = (await rig.request(0)).transcript;
-    assert.ok(transcript.includes("Q1\n\nassistant"), transcript);
-    assert.ok(transcript.includes("A1\n\nuser"), transcript);
+    assert.ok(transcript.includes('Q1</earlier-turn>\n<earlier-turn by="you">A1'), transcript);
+    assert.ok(transcript.includes("A1</earlier-turn>\n</earlier-turns>\n\nQ2"), transcript);
     assert.ok(!transcript.includes("\n\n\n"), transcript);
     rig.finishOnce(child, "done");
     await call;
@@ -468,7 +468,7 @@ test("CliHostCall.AFreshSessionOpensAtTheNewestWorkOpeningRequest", async () => 
 test("CliHostCall.AWakeIsNeverAStart", async () => {
   const request = `REQUEST-ONE ${"r".repeat(100)}`;
   const transcript = await transcriptOf([marked("user", request, 1, true), marked("assistant", `REPLY-ONE ${"a".repeat(190)}`, 0, false),
-    marked("user", "WAKE-TWO", 2, false), marked("assistant", "REPLY-TWO", 0, false), marked("user", "WAKE-THREE", 3, false)], 300);
+    marked("user", "WAKE-TWO", 2, false), marked("assistant", "REPLY-TWO", 0, false), marked("user", "WAKE-THREE", 3, false)], 400);
   assert.ok(transcript.includes(request), `the request that opened the work was dropped: ${transcript}`);
   assert.ok(before(transcript, "REQUEST-ONE", "WAKE-TWO"), transcript);
   assert.ok(before(transcript, "WAKE-TWO", "WAKE-THREE"), transcript);

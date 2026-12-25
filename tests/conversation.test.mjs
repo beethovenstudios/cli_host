@@ -66,24 +66,24 @@ async function withRig(vendorName, edit, body) {
 test("CliHostConversation.DeltaWhenThePrefixHolds", () =>
   withRig("hosted_echo", undefined, async (rig) => {
     let messages = history(["system", "SYSTEM-TEXT"], ["user", "task"]);
-    const first = await rig.turnOnOwnProcess(messages, AGENT_ONE, 0, 2, "re:user:task");
+    const first = await rig.turnOnOwnProcess(messages, AGENT_ONE, 0, 1, "re:user:task");
     assert.equal(first.content, "re:user:task");
     const server0 = rig.children[0];
-    assert.deepEqual(textLines(server0), ["user:", "task"]);
+    assert.deepEqual(textLines(server0), ["task"]);
 
     messages = [...messages, message("assistant", first.content), message("user", "VIEW-ONE")];
-    const second = await rig.turnOnOwnProcess(messages, AGENT_ONE, 0, 4, "re:VIEW-ONE");
-    assert.deepEqual(textLines(server0), ["user:", "task", "user:", "VIEW-ONE"]);
+    const second = await rig.turnOnOwnProcess(messages, AGENT_ONE, 0, 2, "re:VIEW-ONE");
+    assert.deepEqual(textLines(server0), ["task", "VIEW-ONE"]);
 
     messages = [...messages, message("assistant", second.content), message("user", "VIEW-TWO")];
-    const third = await rig.turnOnOwnProcess(messages, AGENT_ONE, 0, 6, "re:VIEW-TWO");
-    assert.deepEqual(textLines(server0), ["user:", "task", "user:", "VIEW-ONE", "user:", "VIEW-TWO"]);
+    const third = await rig.turnOnOwnProcess(messages, AGENT_ONE, 0, 3, "re:VIEW-TWO");
+    assert.deepEqual(textLines(server0), ["task", "VIEW-ONE", "VIEW-TWO"]);
     assert.equal(rig.spawns(), 1, "the three steps ran on one process");
 
     // The window is applied after all: the first view is rewritten, the history no longer extends what the CLI holds.
     messages[3] = message("user", "VIEW-CLOSED a.cpp 1 10");
     messages = [...messages, message("assistant", third.content), message("user", "STEP-FOUR")];
-    await rig.turnOnOwnProcess(messages, AGENT_ONE, 1, 2, "re:fresh");
+    await rig.turnOnOwnProcess(messages, AGENT_ONE, 1, 1, "re:fresh");
     assert.equal(rig.spawns(), 2, "a changed prefix must start a new session");
     const everything = joined(rig.children[1]);
     assert.ok(everything.includes("task"), everything);
@@ -103,9 +103,9 @@ test("CliHostConversation.AChangedSystemPromptStartsANewSession", () =>
       const writes = (await rig.engine.folderLog()).writes.filter((path) => path.endsWith("/system.md"));
       return Promise.all(writes.map(async (path) => (await rig.engine.folderRead(path)).text));
     };
-    const first = await rig.turnOnOwnProcess(history(["system", "SYSTEM-ONE"], ["user", "first"]), AGENT_ONE, 0, 2, "re:first");
+    const first = await rig.turnOnOwnProcess(history(["system", "SYSTEM-ONE"], ["user", "first"]), AGENT_ONE, 0, 1, "re:first");
     const firstPrompts = await systemPrompts();
-    await rig.turnOnOwnProcess([...history(["system", "SYSTEM-TWO"], ["user", "first"]), message("assistant", first.content), message("user", "second")], AGENT_ONE, 1, 2, "re:second");
+    await rig.turnOnOwnProcess([...history(["system", "SYSTEM-TWO"], ["user", "first"]), message("assistant", first.content), message("user", "second")], AGENT_ONE, 1, 1, "re:second");
     assert.equal(rig.spawns(), 2);
     const everything = joined(rig.children[1]);
     assert.ok(everything.includes("first"), "the new session did not get the whole history");
@@ -122,18 +122,18 @@ test("CliHostConversation.AChangedSystemPromptStartsANewSession", () =>
 // A call that is not an extension of the last, such as a shorter history, also starts a new session.
 test("CliHostConversation.AShorterHistoryStartsANewSession", () =>
   withRig("hosted_echo", undefined, async (rig) => {
-    await rig.turnOnOwnProcess(history(["user", "first"]), AGENT_ONE, 0, 2, "re:first");
-    await rig.turnOnOwnProcess(history(["user", "unrelated"]), AGENT_ONE, 1, 2, "re:unrelated");
+    await rig.turnOnOwnProcess(history(["user", "first"]), AGENT_ONE, 0, 1, "re:first");
+    await rig.turnOnOwnProcess(history(["user", "unrelated"]), AGENT_ONE, 1, 1, "re:unrelated");
     assert.equal(rig.spawns(), 2);
-    assert.deepEqual(textLines(rig.children[1]), ["user:", "unrelated"]);
+    assert.deepEqual(textLines(rig.children[1]), ["unrelated"]);
   }));
 
 // Two callers that name one conversation and differ only in the system prompt get the one conversation: the conversation itself
 // starts a new session when its system prompt changes, and the old process ends. The name and the model are the key.
 test("CliHostConversation.TheKeyOfAConversationDoesNotHoldItsSystemPrompt", () =>
   withRig("hosted_echo", undefined, async (rig) => {
-    const first = await rig.turnOnOwnProcess(history(["system", "SYSTEM-ONE"], ["user", "first"]), AGENT_ONE, 0, 2, "re:first");
-    await rig.turnOnOwnProcess([...history(["system", "SYSTEM-TWO"], ["user", "first"]), message("assistant", first.content), message("user", "second")], AGENT_ONE, 1, 2, "re:second");
+    const first = await rig.turnOnOwnProcess(history(["system", "SYSTEM-ONE"], ["user", "first"]), AGENT_ONE, 0, 1, "re:first");
+    await rig.turnOnOwnProcess([...history(["system", "SYSTEM-TWO"], ["user", "first"]), message("assistant", first.content), message("user", "second")], AGENT_ONE, 1, 1, "re:second");
     assert.equal(rig.spawns(), 2);
     await rig.killed(0);
   }));
@@ -142,19 +142,19 @@ test("CliHostConversation.TheKeyOfAConversationDoesNotHoldItsSystemPrompt", () =
 // and each process is written only its own conversation.
 test("CliHostConversation.ADifferentModelIsAnotherConversation", () =>
   withRig("hosted_echo_multi", undefined, async (rig) => {
-    await rig.turnOnOwnProcess(history(["user", "from-light"]), AGENT_ONE, 0, 2, "re:light", "small");
-    await rig.turnOnOwnProcess(history(["user", "from-heavy"]), AGENT_ONE, 1, 2, "re:heavy", "large");
+    await rig.turnOnOwnProcess(history(["user", "from-light"]), AGENT_ONE, 0, 1, "re:light", "small");
+    await rig.turnOnOwnProcess(history(["user", "from-heavy"]), AGENT_ONE, 1, 1, "re:heavy", "large");
     assert.equal(rig.spawns(), 2);
     assert.ok(!rig.children[0].killed(), "the conversation of the other model ended this one");
-    assert.deepEqual(textLines(rig.children[0]), ["user:", "from-light"]);
-    assert.deepEqual(textLines(rig.children[1]), ["user:", "from-heavy"]);
+    assert.deepEqual(textLines(rig.children[0]), ["from-light"]);
+    assert.deepEqual(textLines(rig.children[1]), ["from-heavy"]);
   }));
 
 // A conversation its caller still holds is never ended by the idle sweep, however long it waits between turns: its seat keeps its
 // process ridden. The caller's release ends it.
 test("CliHostConversation.AnIdleConversationItsCallerHoldsIsNeverSwept", () =>
   withRig("hosted_echo", undefined, async (rig) => {
-    await rig.turnOnOwnProcess(history(["user", "hi"]), AGENT_ONE, 0, 2, "re:hi");
+    await rig.turnOnOwnProcess(history(["user", "hi"]), AGENT_ONE, 0, 1, "re:hi");
     assert.ok(!rig.children[0].child.exited, "the kept conversation's process ended with its turn");
     rig.engine.advance(301000);
     rig.engine.advance(301000);
@@ -170,14 +170,14 @@ test("CliHostConversation.AStoppedTurnWaitsOutTheInterruptGrace", () =>
   withRig("hosted_echo", undefined, async (rig) => {
     const call = rig.call(history(["user", "hi"]), AGENT_ONE);
     const process = await rig.process(0);
-    await process.awaitLines(2);
+    await process.awaitLines(1);
     // The run mode cancels the turn's own ask when it stops it (the client's own answer, "stopped", is the host's), so the call is
     // not awaited: the library's part is the interrupt it writes and the process it ends past the grace.
     call.catch(() => {});
     rig.engine.stop_turn(await call.asked).catch(() => {});
-    await process.awaitLines(3);
+    await process.awaitLines(2);
     const written = process.lines();
-    assert.ok(written[2] && typeof written[2] === "object" && "stop" in written[2], JSON.stringify(written[2]));
+    assert.ok(written[1] && typeof written[1] === "object" && "stop" in written[1], JSON.stringify(written[1]));
     assert.ok(!process.killed(), "the process was killed inside the grace");
     rig.engine.advance(3500);
     await rig.killed(0);
@@ -187,8 +187,8 @@ test("CliHostConversation.AStoppedTurnWaitsOutTheInterruptGrace", () =>
 // released or never made ends nothing.
 test("CliHostConversation.ReleaseEndsTheNamedConversationOnly", () =>
   withRig("hosted_echo_multi", undefined, async (rig) => {
-    await rig.turnOnOwnProcess(history(["user", "one"]), AGENT_ONE, 0, 2, "re:one");
-    await rig.turnOnOwnProcess(history(["user", "two"]), AGENT_TWO, 1, 2, "re:two");
+    await rig.turnOnOwnProcess(history(["user", "one"]), AGENT_ONE, 0, 1, "re:one");
+    await rig.turnOnOwnProcess(history(["user", "two"]), AGENT_TWO, 1, 1, "re:two");
     assert.equal(rig.spawns(), 2);
     await rig.release(AGENT_ONE);
     await rig.killed(0);
@@ -197,7 +197,7 @@ test("CliHostConversation.ReleaseEndsTheNamedConversationOnly", () =>
     // the barrier that shows the releases were handled.
     rig.release(AGENT_ONE);
     rig.release("never-made");
-    await rig.turnOnOwnProcess(history(["user", "three"]), "agent-3#1", 2, 2, "re:three");
+    await rig.turnOnOwnProcess(history(["user", "three"]), "agent-3#1", 2, 1, "re:three");
     assert.ok(!rig.children[1].killed());
     assert.equal(rig.spawns(), 3);
   }));
@@ -206,14 +206,14 @@ test("CliHostConversation.ReleaseEndsTheNamedConversationOnly", () =>
 // history, and a later turn of one is sent to its process only.
 test("CliHostConversation.TwoNamedConversationsStaySeparate", () =>
   withRig("hosted_echo_multi", undefined, async (rig) => {
-    const one = await rig.turnOnOwnProcess(history(["user", "one"]), AGENT_ONE, 0, 2, "re:one");
-    await rig.turnOnOwnProcess(history(["user", "two"]), AGENT_TWO, 1, 2, "re:two");
+    const one = await rig.turnOnOwnProcess(history(["user", "one"]), AGENT_ONE, 0, 1, "re:one");
+    await rig.turnOnOwnProcess(history(["user", "two"]), AGENT_TWO, 1, 1, "re:two");
     assert.equal(rig.spawns(), 2);
-    assert.deepEqual(textLines(rig.children[0]), ["user:", "one"]);
-    assert.deepEqual(textLines(rig.children[1]), ["user:", "two"]);
-    await rig.turnOnOwnProcess([message("user", "one"), message("assistant", one.content), message("user", "more")], AGENT_ONE, 0, 4, "re:more");
-    assert.deepEqual(textLines(rig.children[0]), ["user:", "one", "user:", "more"]);
-    assert.deepEqual(textLines(rig.children[1]), ["user:", "two"], "a turn reached the other conversation");
+    assert.deepEqual(textLines(rig.children[0]), ["one"]);
+    assert.deepEqual(textLines(rig.children[1]), ["two"]);
+    await rig.turnOnOwnProcess([message("user", "one"), message("assistant", one.content), message("user", "more")], AGENT_ONE, 0, 2, "re:more");
+    assert.deepEqual(textLines(rig.children[0]), ["one", "more"]);
+    assert.deepEqual(textLines(rig.children[1]), ["two"], "a turn reached the other conversation");
     assert.equal(rig.spawns(), 2);
   }));
 
@@ -228,7 +228,7 @@ test("CliHostConversation.ConversationModeWhenTheCallerNamesOne", () =>
     const opened = openLines(process);
     assert.equal(opened.length, 1);
     assert.equal(opened[0].mode, "conversation");
-    assert.equal(opened[0].text, "user:\nping");
+    assert.equal(opened[0].text, "ping");
     const id = opened[0].open;
     process.answer(id, "re:ping");
     const firstReply = (await first).body;
@@ -236,7 +236,7 @@ test("CliHostConversation.ConversationModeWhenTheCallerNamesOne", () =>
 
     const second = rig.call([message("user", "ping"), message("assistant", firstReply.content), message("user", "again")], AGENT_ONE);
     await process.awaitLines(2);
-    assert.deepEqual(process.lines()[1], { send: id, text: "user:\nagain" });
+    assert.deepEqual(process.lines()[1], { send: id, text: "again" });
     process.answer(id, "re:again");
     assert.equal((await second).body.content, "re:again");
 
@@ -245,7 +245,7 @@ test("CliHostConversation.ConversationModeWhenTheCallerNamesOne", () =>
     const now = openLines(process);
     assert.equal(now.length, 2, "the call that names no conversation opened no session of its own");
     assert.equal(now[1].mode, "server");
-    assert.equal(now[1].text, "user:\nsolo");
+    assert.equal(now[1].text, "solo");
     process.answer(now[1].open, "echo:solo");
     await plain;
     assert.equal(rig.spawns(), 1);
@@ -286,7 +286,7 @@ test("CliHostConversation.ANamedConversationRidesOneServerSessionWhereTheVendorH
     assert.ok(!(await first).body.error);
     const second = rig.call([message("user", "ping"), message("assistant", "re:ping"), message("user", "again")], AGENT_ONE);
     await process.awaitLines(2);
-    assert.deepEqual(process.lines()[1], { send: id, text: "user:\nagain" }, "the later turn did not go to the session its first turn opened");
+    assert.deepEqual(process.lines()[1], { send: id, text: "again" }, "the later turn did not go to the session its first turn opened");
     process.answer(id, "re:again");
     assert.equal((await second).body.content, "re:again");
   }));
@@ -327,8 +327,8 @@ test("CliHostConversation.ReleaseEndsOnlyTheNamedSessionOnOneProcess", () =>
     const two = rig.call(history(["user", "two"]), AGENT_TWO);
     const process = await rig.process(0);
     await process.awaitLines(2);
-    const oneId = process.callOf("user:\none");
-    const twoId = process.callOf("user:\ntwo");
+    const oneId = process.callOf("one");
+    const twoId = process.callOf("two");
     assert.ok(oneId && twoId);
     process.answer(oneId, "re:one");
     process.answer(twoId, "re:two");
@@ -346,7 +346,7 @@ test("CliHostConversation.ReleaseEndsOnlyTheNamedSessionOnOneProcess", () =>
     await process.awaitLines(4);
     assert.equal(linesWith(process, "stop", oneId), 1, "a second release wrote a second stop");
     assert.equal(linesWith(process, "stop", twoId), 0);
-    const threeId = process.callOf("user:\nthree");
+    const threeId = process.callOf("three");
     assert.ok(threeId);
     process.answer(threeId, "re:three");
     await three;
@@ -360,11 +360,11 @@ test("CliHostConversation.TwoNamedConversationsShareOneProcessAndStaySeparate", 
     const two = rig.call(history(["user", "two"]), AGENT_TWO);
     const process = await rig.process(0);
     await process.awaitLines(2);
-    const oneId = process.callOf("user:\none");
-    const twoId = process.callOf("user:\ntwo");
+    const oneId = process.callOf("one");
+    const twoId = process.callOf("two");
     assert.ok(oneId && twoId);
     assert.notEqual(oneId, twoId);
-    for (const open of openLines(process)) assert.ok(open.text === "user:\none" || open.text === "user:\ntwo", `an opening carried the other conversation: ${open.text}`);
+    for (const open of openLines(process)) assert.ok(open.text === "one" || open.text === "two", `an opening carried the other conversation: ${open.text}`);
     process.answer(oneId, "re:one");
     process.answer(twoId, "re:two");
     const oneReply = (await one).body;
@@ -386,15 +386,15 @@ const marked = (role, content, brief, opens) => ({ ...message(role, content), br
 test("CliHostConversation.AFreshOpeningStartsAtTheNewestWorkOpeningRequest", () =>
   withRig("hosted_echo", undefined, async (rig) => {
     let messages = [message("system", "SYSTEM-TEXT"), marked("user", "REQUEST-ONE the red", 1, true)];
-    const first = await rig.turnOnOwnProcess(messages, AGENT_ONE, 0, 2, "re:one");
+    const first = await rig.turnOnOwnProcess(messages, AGENT_ONE, 0, 1, "re:one");
     // The session holds: the next request is sent alone, with no line naming the earlier briefs.
     messages = [...messages, message("assistant", first.content), marked("user", "REQUEST-TWO the green", 2, true)];
-    const second = await rig.turnOnOwnProcess(messages, AGENT_ONE, 0, 4, "re:two");
-    assert.deepEqual(textLines(rig.children[0]), ["user:", "REQUEST-ONE the red", "user:", "REQUEST-TWO the green"], "the held session was not sent only its new message");
+    const second = await rig.turnOnOwnProcess(messages, AGENT_ONE, 0, 2, "re:two");
+    assert.deepEqual(textLines(rig.children[0]), ["REQUEST-ONE the red", "REQUEST-TWO the green"], "the held session was not sent only its new message");
     // The earlier request is rewritten (a window closed a view in it): the history no longer extends the session.
     messages[1] = { ...messages[1], content: "REQUEST-ONE rewritten", text: "REQUEST-ONE rewritten" };
     messages = [...messages, message("assistant", second.content), marked("user", "NUDGE go on", 0, false)];
-    await rig.turnOnOwnProcess(messages, AGENT_ONE, 1, 2, "re:fresh");
+    await rig.turnOnOwnProcess(messages, AGENT_ONE, 1, 1, "re:fresh");
     assert.equal(rig.spawns(), 2, "a changed prefix must start a new session");
     const opening = joined(rig.children[1]);
     assert.ok(!opening.includes("REQUEST-ONE"), `the fresh session replayed the earlier request: ${opening}`);
@@ -504,11 +504,11 @@ async function turnPrinting(rig, messages, name, index, breaks, events) {
 test("CliHostConversation.AKickAfterAReplyWithNoTextIsTheSessionsNextMessage", () =>
   withRig("hosted_echo", undefined, async (rig) => {
     const messages = history(["system", "SYSTEM-TEXT"], ["user", "task"]);
-    const first = await turnPrinting(rig, messages, AGENT_ONE, 0, 2, [{ name: "turn_end" }]);
+    const first = await turnPrinting(rig, messages, AGENT_ONE, 0, 1, [{ name: "turn_end" }]);
     assert.equal(first.finish_reason, "empty", first.error);
-    await rig.turnOnOwnProcess([...messages, message("user", "Continue.")], AGENT_ONE, 0, 4, "re:kick");
+    await rig.turnOnOwnProcess([...messages, message("user", "Continue.")], AGENT_ONE, 0, 2, "re:kick");
     assert.equal(rig.spawns(), 1, `the kick opened a fresh session: ${joined(rig.children[0])}`);
-    assert.deepEqual(textLines(rig.children[0]), ["user:", "task", "user:", "Continue."], "the live session was sent more than the kick");
+    assert.deepEqual(textLines(rig.children[0]), ["task", "Continue."], "the live session was sent more than the kick");
   }));
 
 // A reply of white space only is no text to the loop either, so the history that follows it holds no assistant message and the
@@ -516,10 +516,10 @@ test("CliHostConversation.AKickAfterAReplyWithNoTextIsTheSessionsNextMessage", (
 test("CliHostConversation.AReplyOfWhiteSpaceOnlyKeepsTheSessionInStep", () =>
   withRig("hosted_echo", undefined, async (rig) => {
     const messages = history(["system", "SYSTEM-TEXT"], ["user", "task"]);
-    await rig.turnOnOwnProcess(messages, AGENT_ONE, 0, 2, " \n ");
-    await rig.turnOnOwnProcess([...messages, message("user", "Continue.")], AGENT_ONE, 0, 4, "re:kick");
+    await rig.turnOnOwnProcess(messages, AGENT_ONE, 0, 1, " \n ");
+    await rig.turnOnOwnProcess([...messages, message("user", "Continue.")], AGENT_ONE, 0, 2, "re:kick");
     assert.equal(rig.spawns(), 1, `a reply of white space made the session restart: ${joined(rig.children[0])}`);
-    assert.deepEqual(textLines(rig.children[0]), ["user:", "task", "user:", "Continue."]);
+    assert.deepEqual(textLines(rig.children[0]), ["task", "Continue."]);
   }));
 
 // The loop may keep a reply in other words than the session said it. The assistant message standing first among the new ones is
@@ -527,10 +527,10 @@ test("CliHostConversation.AReplyOfWhiteSpaceOnlyKeepsTheSessionInStep", () =>
 test("CliHostConversation.AReplyKeptInOtherWordsKeepsTheSessionInStep", () =>
   withRig("hosted_echo", undefined, async (rig) => {
     const messages = history(["system", "SYSTEM-TEXT"], ["user", "task"]);
-    await rig.turnOnOwnProcess(messages, AGENT_ONE, 0, 2, "what the session said");
-    await rig.turnOnOwnProcess([...messages, message("assistant", "the same reply in other words"), message("user", "NEXT")], AGENT_ONE, 0, 4, "re:next");
+    await rig.turnOnOwnProcess(messages, AGENT_ONE, 0, 1, "what the session said");
+    await rig.turnOnOwnProcess([...messages, message("assistant", "the same reply in other words"), message("user", "NEXT")], AGENT_ONE, 0, 2, "re:next");
     assert.equal(rig.spawns(), 1, `a reply kept in other words made the session restart: ${joined(rig.children[0])}`);
-    assert.deepEqual(textLines(rig.children[0]), ["user:", "task", "user:", "NEXT"], "the session was sent the loop's copy of its own reply");
+    assert.deepEqual(textLines(rig.children[0]), ["task", "NEXT"], "the session was sent the loop's copy of its own reply");
   }));
 
 // A history that is what the session was sent plus its own reply has nothing new: the turn is refused in words, and nothing is
@@ -538,12 +538,12 @@ test("CliHostConversation.AReplyKeptInOtherWordsKeepsTheSessionInStep", () =>
 test("CliHostConversation.AHistoryWithNothingNewIsRefused", () =>
   withRig("hosted_echo", undefined, async (rig) => {
     const messages = history(["system", "SYSTEM-TEXT"], ["user", "task"]);
-    await rig.turnOnOwnProcess(messages, AGENT_ONE, 0, 2, "what the session said");
+    await rig.turnOnOwnProcess(messages, AGENT_ONE, 0, 1, "what the session said");
     const refused = (await rig.call([...messages, message("assistant", "what the session said")], AGENT_ONE).catch((failure) => failure)).body;
     assert.ok(["error", "empty"].includes(refused.finish_reason), JSON.stringify(refused));
     assert.ok(refused.error.includes("was sent nothing new"), refused.error);
     assert.equal(rig.spawns(), 1, "the refused turn opened a session");
-    assert.deepEqual(textLines(rig.children[0]), ["user:", "task"], "the refused turn wrote to the session");
+    assert.deepEqual(textLines(rig.children[0]), ["task"], "the refused turn wrote to the session");
   }));
 
 // Two conversations on one shared vendor (a coordinator and an orchestrator) keep their own sessions and histories side by side
@@ -570,7 +570,7 @@ test("CliHostConversation.TwoOnOneVendorKeepTheirOwnConversations", () =>
     await process.awaitLines(3);
     const send = process.lines()[process.lines().length - 1];
     assert.equal(send.send, coordId);
-    assert.equal(send.text, "user:\ncoord next");
+    assert.equal(send.text, "coord next");
     process.answer(coordId, "coord second");
     assert.equal((await coordTwo).body.content, "coord second");
   }));
@@ -596,7 +596,7 @@ test("CliHostConversation.JunkLinesAreWarnedOncePerReason", () =>
     const process = await rig.process(0);
     await process.child.awaitStdin(() => sessionOpens(process).length >= 1);
     const open = sessionOpens(process)[0];
-    assert.equal(open.params.text, "user:\nhi");
+    assert.equal(open.params.text, "hi");
     process.child.line("a banner");
     process.child.line("[1]");
     process.child.line("another banner");
@@ -678,7 +678,7 @@ test("CliHostConversation.ANewConversationWhoseOpenTheHostCallsNotLiveOpensOnANe
     await next.awaitLines(1);
     const reopened = openLines(next);
     assert.equal(reopened.length, 1);
-    assert.equal(reopened[0].text, "user:\nhello");
+    assert.equal(reopened[0].text, "hello");
     next.answer(reopened[0].open, "re:hello");
     assert.equal((await other).body.content, "re:hello");
     process.child.stderrEnd();
@@ -689,7 +689,7 @@ test("CliHostConversation.ANewConversationWhoseOpenTheHostCallsNotLiveOpensOnANe
 // started for the turn that is gone, so the next conversation's process is the next one the plugin starts.
 test("CliHostConversation.AStoppedTurnStillWaitingForItsProcessEndsThere", () =>
   withRig("hosted_echo", undefined, async (rig) => {
-    await rig.turnOnOwnProcess(history(["user", "one"]), AGENT_ONE, 0, 2, "re:one");
+    await rig.turnOnOwnProcess(history(["user", "one"]), AGENT_ONE, 0, 1, "re:one");
     const timers = rig.engine.timers.length;
     const two = rig.call(history(["user", "two"]), AGENT_TWO);
     await rig.engine.awaitTimers(timers + 1);
@@ -699,8 +699,8 @@ test("CliHostConversation.AStoppedTurnStillWaitingForItsProcessEndsThere", () =>
     rig.children[0].exit(0);
     const three = rig.call(history(["user", "three"]), "agent-3#1");
     const second = await rig.process(1);
-    await second.awaitLines(2);
-    assert.deepEqual(textLines(second), ["user:", "three"], "the process the place freed went to the turn that was stopped");
+    await second.awaitLines(1);
+    assert.deepEqual(textLines(second), ["three"], "the process the place freed went to the turn that was stopped");
     second.say([{ name: "reply", text: "re:three" }, { name: "turn_end" }]);
     assert.ok(!(await three).body.error);
     assert.equal(rig.spawns(), 2);
@@ -715,7 +715,7 @@ test("CliHostConversation.ATurnHasOneClockForItsWaitForAProcessAndItsRun", async
   try {
     const first = engine.post(turn(vendor, "one", { conversation: AGENT_ONE, model: "large", messages: history(["user", "one"]) }));
     children.push(server(await engine.nextSpawn()));
-    await children[0].awaitLines(2);
+    await children[0].awaitLines(1);
     children[0].say([{ name: "reply", text: "re:one" }, { name: "turn_end" }]);
     await first;
     const timers = engine.timers.length;
@@ -725,7 +725,7 @@ test("CliHostConversation.ATurnHasOneClockForItsWaitForAProcessAndItsRun", async
     engine.advance(60000);
     children[0].exit(0);
     children.push(server(await engine.nextSpawn()));
-    await children[1].awaitLines(2);
+    await children[1].awaitLines(1);
     await engine.ask("account", "status", {});
     engine.advance(41000);
     const response = (await two.catch((failure) => failure)).body;
@@ -750,7 +750,7 @@ test("CliHostConversation.ALaterTurnsServedCallRunsUnderTheSessionsFolder", asyn
     const first = engine.post(turn(vendor, "one", { conversation: AGENT_ONE, messages: history(["user", "one"]) }), (await engine.agent("agent-first")).token);
     const process = server(await engine.nextSpawn());
     await process.awaitLines(1);
-    const id = process.callOf("user:\none");
+    const id = process.callOf("one");
     const folder = openLines(process)[0].dir;
     assert.ok(id && folder, "the session's open did not name its folder");
     process.answer(id, "re:one");

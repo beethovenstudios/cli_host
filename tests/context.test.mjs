@@ -4,7 +4,7 @@
 //
 // Each case loads hosted_echo (no process block, so each named conversation owns a process) with the context channel and the
 // after-tool switch its facts name, plays the made-up CLI from the case (the hook it sends on its process's relay key, a read it
-// makes) and reads the lines the library wrote to the process. A conversation's message is "{role}:" then its content.
+// makes) and reads the lines the library wrote to the process. A conversation's message is its words.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -90,12 +90,24 @@ async function withContext(channel, afterTool, body) {
     /** Plays one turn over @p history on process number @p index: waits for the library's lines, plays the CLI's requests and
      *  prints a reply of "re:" and the turn's last text. The answer of the call. */
     async turn(history, index) {
-      const before = children[index] ? children[index].lines().length : 0;
+      // With no index the turn goes to the process that answers for it: the first one, or a new one started in its place.
+      const anyProcess = index === null;
+      if (anyProcess) index = 0;
+      let before = children[index] ? children[index].lines().length : 0;
       const last = history[history.length - 1].content;
       const call = engine.post(turn(vendor, last, { conversation: CONVERSATION, messages: history }), agent.token);
       if (!children[index]) children[index] = server(await engine.nextSpawn());
+      else if (anyProcess) {
+        const never = () => new Promise(() => {});
+        const started = await Promise.race([engine.nextSpawn().catch(never), children[index].awaitLines(before + 1).then(() => null, never)]);
+        if (started !== null) {
+          index = 1;
+          before = 0;
+          children[index] = server(started);
+        }
+      }
       const child = children[index];
-      await child.awaitLines(before + 2);
+      await child.awaitLines(before + 1);
       if (rig.hookChannel) rig.contexts.push(await rig.contextOn(index));
       if (rig.inTurn) await rig.inTurn(index);
       if (rig.readInTurn) {
@@ -641,4 +653,33 @@ test("CliHostContext.APlainCallsLiveSegmentReachesItsContext", () =>
   withSharedServer("invocation", async (rig) => {
     const context = await plainCallContext(rig, "PLAIN-TEXT", [memory("memory:fact:5:1", "MEM-OF-THE-PLAIN-CALL")]);
     assert.ok(has(context, "MEM-OF-THE-PLAIN-CALL"), `a plain call's live segment did not reach its context: ${context}`);
+  }));
+
+/** A segment a page or a file wrote, under its name. */
+const filed = (id, text, name) => ({ id, type: "Attachment", text, subject_file: "", author: "page", author_name: name });
+
+// A memory stands bare and a file's words stand in the page's tag, whether the mode names a channel for context or none.
+for (const channel of ["message", ""]) {
+  test(`CliHostContext.AFileStandsInThePagesTag_On${channel === "" ? "NoChannel" : "AMessageChannel"}`, () =>
+    withContext(channel, false, async (rig) => {
+      const words = { role: "user", content: "MEM-A the lease\n\nFILE-WORDS\n\nONE-TEXT", text: "ONE-TEXT",
+                      pieces: [{ author: "person", author_name: "", text: "ONE-TEXT" }],
+                      segments: [memory("memory:fact:1:1", "MEM-A the lease"), filed("attachment:1", "FILE-WORDS", "log.txt")] };
+      await rig.turn([message("system", "SYS"), words], 0);
+      const written = joined(rig.server(0)).replaceAll("\\n", "\n").replaceAll('\\"', '"');
+      assert.match(written, /<from-page name="log\.txt">\s*FILE-WORDS\s*<\/from-page>/, written);
+      assert.match(written, /<from-person>\s*ONE-TEXT\s*<\/from-person>/, written);
+      assert.ok(has(written, "MEM-A the lease"), written);
+      assert.doesNotMatch(written, /<from-[a-z]+[^>]*>\s*MEM-A/, written);
+    }));
+}
+
+// The same words under another writer are another segment: a CLI that holds them as Beethoven's is started again.
+test("CliHostContext.AChangedWriterIsSentAgain", () =>
+  withContext("message", false, async (rig) => {
+    const ours = memory("memory:fact:1:1", "MEM-A the lease runs to May");
+    const theirs = { ...ours, author: "page", author_name: "a.html" };
+    const first = await rig.turn([message("system", "SYS"), message("user", "ONE-TEXT", [ours])], 0);
+    await rig.turn([message("system", "SYS"), message("user", "ONE-TEXT", [theirs]), message("assistant", first.content), message("user", "TWO-TEXT")], null);
+    assert.equal(rig.spawns(), 2, "the CLI kept the words under their old writer");
   }));

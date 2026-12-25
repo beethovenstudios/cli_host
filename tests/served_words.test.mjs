@@ -549,22 +549,6 @@ test("CliHostCallErrors.AStartWithNoHookLineIsToldInTheSectionsWords", () =>
     assertErrorIs((await call).body.error, "cli_host.no_hook_line", { plugin: "hosted_echo" });
   }, { relayImage: "/opt/bvn/100%_relay" }));
 
-// A plain call's opening, formed from a form section the library was not given, holds no turn head of the library's own and the miss is
-// named at ERROR. An empty section is a missing one.
-test("CliHostPrompts.APlainCallWithNoTranscriptFormOpensWithNoWordsOfTheLibrarysOwn", () =>
-  withServed("hosted_echo_shared", undefined, async (rig) => {
-    rig.engine.logStart();
-    const { call } = await rig.send("ping");
-    const process = await rig.process(0);
-    await process.awaitLines(1);
-    const first = process.lines()[0];
-    assert.ok(first && typeof first === "object" && "open" in first, JSON.stringify(first));
-    assert.ok(!String(first.text ?? "").includes("user:"), "the opening carried a turn head the library made up: " + JSON.stringify(first));
-    assert.ok(errorsNaming(await rig.engine.logTake(), "cli_host.transcript") >= 1, "the missing form was not named at ERROR");
-    process.answer(first.open, "done");
-    assert.ok(!(await call).body.error);
-  }, { prompts: { "cli_host.transcript": "" } }));
-
 // A program the host's grant, the locator and the plugin's pin cannot agree on (the located path is not the one the user's approval
 // pinned) is told in the section cli_host.program_unusable, which names the plugin and the program and carries the host's own reason.
 test("CliHostCallErrors.AProgramTheHostRefusesToLocateIsToldInTheSectionsWords", () =>
