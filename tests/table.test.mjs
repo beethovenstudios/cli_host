@@ -18,7 +18,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { loadVendor, server, turn } from "./cli_server.mjs";
+import { libraryFile, loadVendor, server, turn } from "./cli_server.mjs";
 
 const SHARED = "hosted_echo_shared";
 const ECHO = "hosted_echo";
@@ -926,3 +926,299 @@ test("CliHostTable.AFactsFileChangedSinceTheLoadFailsTheCallAtOnceNamingWhy", ()
     const told = (await rig.engine.logTake()).filter((line) => line.includes("[WARN ") && line.includes("cli.json") && line.includes("changed_since_load") && line.includes(SHARED));
     assert.equal(told.length, 1, told.join(" | "));
   }));
+
+// ---- the last good version of a program that loads a mod ------------------------------------------------------------------------
+//
+// hosted_echo_mod's program loads a mod of the plugin's and says so by the hook of its process's key; the facts here name a version
+// command. The program is found at LINK, beside which the vendor's installer keeps one file for each version (share/<program>/versions).
+// What is remembered is the kept state "mod_proof": {good, file, failed, failed_ms}.
+
+const MOD = "hosted_echo_mod";
+const LINK = "/ram/home/.local/bin/host_cli";
+const OLD = "/ram/home/.local/share/host_cli/versions/2.0.0";
+const NOT_LOADED = "did not load the part Beethoven needs";
+
+const versions = (facts) => {
+  facts.version_args = ["--version"];
+  facts.status_args = [];
+  facts.env.set_names.push("DISABLE_AUTOUPDATER");
+};
+
+/**
+ * @p body gets the rig. options: at (where the program is found), pinned (the program is found at `at` whatever path is asked for,
+ * as when the asked file is gone), version (what the installed program prints), kept (the state the plugin kept before the run).
+ * A version command is answered by the rig; processes() are the others, in order.
+ */
+async function withVersions(options, body) {
+  const at = options.at ?? LINK;
+  const vendor = await loadVendor(MOD, { edit: versions, programs: { host_cli: at }, pinPrograms: options.pinned === true });
+  const { engine } = vendor;
+  engine.onExit("serve", (frame) => (frame.op === "open_key"
+    ? { ok: true, stage_root: `/ram/served/${frame.key}/project`, working_dir: "", server_name: "bvn", served: [{ name: "echo" }] }
+    : { ok: true, allow: true }));
+  const started = [];
+  const rig = {
+    engine, vendor,
+    version: options.version ?? "2.0.0",
+    processes: () => started,
+    post(text) {
+      const call = engine.post(turn(vendor, text, { conversation: "chat", role: "chat", model: "small", route: "small_route", route_key: "small_route.ini" }));
+      call.catch(() => {});
+      return call;
+    },
+    ready: (index) => engine.hook(`run-key-${index + 1}`, '{"mod":1}', "mod_ready"),
+    settle: async () => { await engine.call("onCapability", { event: "process.line", process: "settle", stream: "out", line: "" }); },
+    /** The mod of the newest process says nothing for the 20 s the facts give it. */
+    async silence() {
+      await rig.settle();
+      engine.advance(20000);
+      await rig.settle();
+      await rig.settle();
+    },
+    kept: () => engine.stateRead(MOD, "mod_proof"),
+    told: (news) => engine.bus.filter((line) => line.bus === `plugin.${MOD}.${news}`).length,
+  };
+  engine.onExit("spawn", (child) => {
+    if (child.argv.includes("--version")) {
+      child.line(`${rig.version} (Echo Host)`);
+      child.exit(0);
+    } else {
+      started.push(child);
+      child.onKilled(() => { if (!child.exited) child.exit(0); });
+    }
+    engine.poke();
+  });
+  if (options.kept !== undefined) engine.stateSeed(MOD, "mod_proof", options.kept);
+  try {
+    await body(rig);
+  } finally {
+    engine.stop();
+  }
+}
+
+/** Waits for the process number @p index. */
+const processAt = async (rig, index) => {
+  await rig.engine.changed(() => rig.processes().length > index, `process ${index} never started`);
+  return rig.processes()[index];
+};
+
+/** A call whose process proves itself: answers the process. */
+async function proven(rig, index = 0, text = "TEXT-OF-X") {
+  rig.post(text);
+  const child = await processAt(rig, index);
+  await rig.ready(index);
+  await rig.settle();
+  return child;
+}
+
+/** The newest 2.0.1 says nothing, with 2.0.0 remembered as good. */
+const NEWER = { version: "2.0.1", kept: { good: "2.0.0", file: LINK } };
+
+async function fallen(rig) {
+  const call = rig.post("TEXT-OF-X");
+  const newest = await processAt(rig, 0);
+  await rig.silence();
+  return { call, newest };
+}
+
+test("LastGood.AProofIsRememberedWithItsVersionAndFile", () =>
+  withVersions({}, async (rig) => {
+    await proven(rig);
+    const kept = await rig.kept();
+    assert.equal(kept?.good, "2.0.0", `no proof is remembered: ${JSON.stringify(kept)}`);
+    assert.equal(kept.file, LINK, JSON.stringify(kept));
+  }));
+
+test("LastGood.ANewerVersionThatDoesNotLoadGivesWayToTheLastGoodByItsPath", () =>
+  withVersions(NEWER, async (rig) => {
+    const { newest } = await fallen(rig);
+    assert.equal(rig.processes().length, 2, "no second process was started");
+    const old = rig.processes()[1];
+    assert.ok(newest.killed || newest.exited, "the newest was kept");
+    assert.equal(old.program, OLD);
+    assert.equal(old.env.DISABLE_AUTOUPDATER, "1", JSON.stringify(old.env));
+    assert.equal(newest.env.DISABLE_AUTOUPDATER, undefined, "the updater was off for the newest too");
+    await rig.ready(1);
+    await old.awaitStdin(() => old.lines().length > 0);
+    const kept = await rig.kept();
+    assert.equal(kept.good, "2.0.0", JSON.stringify(kept));
+    assert.equal(kept.failed, "2.0.1", JSON.stringify(kept));
+    assert.equal(typeof kept.failed_ms, "number", JSON.stringify(kept));
+    const log = await rig.engine.folderLog();
+    const shared = [...log.writes, ...(log.removes ?? []), ...(log.removed ?? [])].map((one) => JSON.stringify(one)).filter((one) => one.includes("/.local/"));
+    assert.deepEqual(shared, [], "a file the person's own program shares was touched");
+  }));
+
+test("LastGood.ItIsToldOnceInTenLanguages", () =>
+  withVersions(NEWER, async (rig) => {
+    await fallen(rig);
+    assert.equal(rig.told("process_last_good"), 0, "the last good version was told as used before it loaded the mod");
+    await rig.ready(1);
+    await rig.settle();
+    assert.equal(rig.told("process_last_good"), 1, "the person was not told that the last good version is used");
+    assert.equal(rig.told("process_refused"), 0, "the plugin was told as refused");
+    rig.processes()[1].exit(0);
+    await rig.settle();
+    await proven(rig, 2, "TEXT-OF-Y");
+    assert.equal(rig.told("process_last_good"), 1, "it was told twice in one load");
+    const words = ["de", "en", "es", "fr", "it", "ja", "ko", "pt", "ru", "zh"].map((language) =>
+      JSON.parse(libraryFile(`localization/${language}/web.json`).replace(String.fromCharCode(0xfeff), "")).web.web_cli_host__process_last_good);
+    for (const one of words) {
+      for (const slot of ["{name}", "{newest}", "{good}", "{hours}"]) assert.ok(one?.includes(slot), `a language holds no ${slot}: ${one}`);
+    }
+    assert.equal(new Set(words).size, 10, "two languages hold the same words");
+  }));
+
+test("LastGood.UntilThenAStartGoesStraightToIt", () =>
+  withVersions(NEWER, async (rig) => {
+    await fallen(rig);
+    assert.equal(rig.processes().length, 2, "no second process was started");
+    await rig.ready(1);
+    rig.processes()[1].exit(0);
+    await rig.settle();
+    const next = await proven(rig, 2, "TEXT-OF-Y");
+    assert.equal(next.program, OLD, "the newest was tried again at once");
+    assert.equal(next.env.DISABLE_AUTOUPDATER, "1", JSON.stringify(next.env));
+  }));
+
+test("LastGood.BothFailingRefusesOnce", () =>
+  withVersions(NEWER, async (rig) => {
+    const { call } = await fallen(rig);
+    assert.equal(rig.processes().length, 2, "the last good version was not tried");
+    await rig.silence();
+    assert.ok(String((await call).body.error).includes(NOT_LOADED), "the call did not fail with the words of a program that loads no mod");
+    assert.ok(String((await rig.post("TEXT-OF-Y")).body.error).includes(NOT_LOADED), "the next call was not refused at once");
+    assert.equal(rig.processes().length, 2, "a third process was started");
+    assert.equal(rig.told("process_refused"), 1);
+  }));
+
+/** The newest does not load and there is nothing to start by path: refused, and the failure remembered. */
+async function refusedOutright(rig) {
+  const { call } = await fallen(rig);
+  assert.ok(String((await call).body.error).includes(NOT_LOADED));
+  assert.equal(rig.processes().length, 1, "another program was started in place of the last good version");
+  const kept = await rig.kept();
+  assert.equal(kept?.failed, "2.0.1", `the failure is not remembered: ${JSON.stringify(kept)}`);
+}
+
+test("LastGood.AGoneFileRefuses", () => withVersions({ ...NEWER, pinned: true }, refusedOutright));
+
+test("LastGood.AProgramFoundElsewhereRefuses", () => withVersions({ ...NEWER, at: "/ram/opt/homebrew/bin/host_cli" }, refusedOutright));
+
+test("LastGood.AProgramInstalledAnotherWayRefuses", () =>
+  withVersions({ ...NEWER, at: "/ram/home/.local/lib/node_modules/.bin/host_cli" }, refusedOutright));
+
+test("LastGood.ANewInstalledVersionTriesTheNewestAgain", () =>
+  withVersions({ version: "2.0.2", kept: { good: "2.0.0", file: LINK, failed: "2.0.1", failed_ms: Date.now() } }, async (rig) => {
+    const child = await proven(rig);
+    assert.equal(child.program, LINK, "a version that has not failed was passed over");
+    const kept = await rig.kept();
+    assert.equal(kept.good, "2.0.2", `the newest proved itself and is not remembered: ${JSON.stringify(kept)}`);
+  }));
+
+test("LastGood.TheHoursGoneByTryTheNewestAgain", () =>
+  withVersions({ version: "2.0.1", kept: { good: "2.0.0", file: LINK, failed: "2.0.1", failed_ms: 0 } }, async (rig) => {
+    const child = await proven(rig);
+    assert.equal(child.program, LINK, "the newest was not tried again");
+    const kept = await rig.kept();
+    assert.equal(kept.good, "2.0.1", `the newest proved itself and is not remembered: ${JSON.stringify(kept)}`);
+  }));
+
+// A version tried again is tried by a new process: the one at work is left to its work, whatever the hours say.
+test("LastGood.AProcessAtWorkIsNotEndedToTryTheNewest", () =>
+  withVersions(NEWER, async (rig) => {
+    await fallen(rig);
+    await rig.ready(1);
+    const old = rig.processes()[1];
+    await old.awaitStdin(() => old.lines().length > 0);
+    rig.engine.stateSeed(MOD, "mod_proof", { good: "2.0.0", file: LINK, failed: "2.0.1", failed_ms: 0 });
+    // A call of another conversation: it asks for a seat while the first is at work.
+    const other = rig.engine.post(turn(rig.vendor, "TEXT-OF-Y", { conversation: "reviewer", role: "reviewer", model: "small", route: "small_route", route_key: "small_route.ini" }));
+    other.catch(() => {});
+    await old.awaitStdin(() => old.lines().length > 1);
+    assert.equal(rig.processes().length, 2, "a process was started beside the one at work");
+    assert.ok(!old.killed && !old.exited, "the process at work was ended to try the newest");
+  }));
+
+// The program's init line says which version runs, whatever the last version command said before it updated itself.
+test("LastGood.TheProgramsOwnWordOfItsVersionIsRemembered", () =>
+  withVersions({}, async (rig) => {
+    const child = await proven(rig);
+    await child.line(JSON.stringify({ events: [{ name: "init", model: "small", served: [], own: [], version: "2.0.3" }] }));
+    await rig.settle();
+    assert.equal((await rig.kept())?.good, "2.0.3");
+  }));
+
+// A file named for its version is that version, and no command is asked (the command here would print another).
+test("LastGood.AFileNamedForItsVersionNeedsNoVersionCommand", () =>
+  withVersions({ at: OLD, version: "9.9.9" }, async (rig) => {
+    await proven(rig);
+    assert.equal((await rig.kept())?.good, "2.0.0");
+  }));
+
+// The program updated itself after its version was read: the failure is judged by what is installed now.
+test("LastGood.AnUpdateSinceTheVersionWasReadIsSeenAtTheFailure", () =>
+  withVersions({}, async (rig) => {
+    const first = await proven(rig);
+    first.exit(0);
+    await rig.settle();
+    rig.version = "2.0.1";
+    rig.post("TEXT-OF-Y");
+    await processAt(rig, 1);
+    await rig.silence();
+    const old = await processAt(rig, 2);
+    assert.equal(old.program, OLD);
+    const kept = await rig.kept();
+    assert.equal(kept.failed, "2.0.1", JSON.stringify(kept));
+    assert.equal(kept.good, "2.0.0", JSON.stringify(kept));
+  }));
+
+// The newest failing again after the hours is remembered again and told no second time.
+test("LastGood.ASecondFailureInOneLoadIsNotToldAgain", () =>
+  withVersions(NEWER, async (rig) => {
+    await fallen(rig);
+    await rig.ready(1);
+    rig.processes()[1].exit(0);
+    await rig.settle();
+    rig.engine.stateSeed(MOD, "mod_proof", { good: "2.0.0", file: LINK, failed: "2.0.1", failed_ms: 0 });
+    rig.post("TEXT-OF-Y");
+    await processAt(rig, 2);
+    await rig.silence();
+    const again = await processAt(rig, 3);
+    assert.equal(again.program, OLD);
+    assert.equal(rig.told("process_last_good"), 1, "it was told twice in one load");
+  }));
+
+// The older version failing too says nothing against it: what is remembered as failed stays the newest.
+test("LastGood.AFailureOfTheOlderOneLeavesTheNewestAsTheFailedOne", () =>
+  withVersions(NEWER, async (rig) => {
+    const { call } = await fallen(rig);
+    await rig.silence();
+    await call;
+    assert.equal((await rig.kept())?.failed, "2.0.1");
+  }));
+
+/** The older version fails as `fail` makes it: the person reads the one refusal, and nothing of an older version before it. */
+async function oneRefusalOnly(rig, fail) {
+  const { call } = await fallen(rig);
+  await processAt(rig, 1);
+  await fail(rig.processes()[1]);
+  assert.ok(String((await call).body.error).includes(NOT_LOADED), "the call did not fail with the words of a program that loads no mod");
+  assert.equal(rig.told("process_last_good"), 0, "the person was told of an older version that never loaded the mod");
+  assert.equal(rig.told("process_refused"), 1);
+}
+
+test("LastGood.AnOlderOneThatCannotRunIsNeverToldAsUsed", () =>
+  withVersions(NEWER, (rig) => oneRefusalOnly(rig, async (old) => {
+    // The file is gone: the start by its path ends at once, having said nothing.
+    old.exit(1);
+    await rig.settle();
+  })));
+
+test("LastGood.AnOlderOneThatDoesNotLoadIsNeverToldAsUsed", () => {
+  let held;
+  return withVersions(NEWER, (rig) => {
+    held = rig;
+    return oneRefusalOnly(rig, () => held.silence());
+  });
+});

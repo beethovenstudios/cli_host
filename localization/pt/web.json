@@ -25,6 +25,8 @@
         "web_cli_host__process_waiting": "{plugin}: {action} espera até que não leve ninguém",
         "web_cli_host__process_refused": "{plugin}: {why}; as suas rotas não funcionam até ao próximo carregamento. Para tentar de novo, recarrega o plugin ou reinicia o Beethoven",
         "web_cli_host__process_refused_mod_missing": "{plugin}: o {name} não carregou a parte de que o Beethoven precisa para falar com os seus agentes. Os plugins e hooks têm de estar permitidos. Se a sua organização gere o {name}, pode tê-los desativado.",
+        "web_cli_host__process_refused_mod_missing_pinned": "{plugin}: o {name} não carregou a parte de que o Beethoven precisa para falar com os seus agentes. Uma versão anterior carregaria, mas aprovou um único programa para este plugin e o Beethoven não inicia outro.",
+        "web_cli_host__process_last_good": "{plugin}: o {name} {newest} não carregou a parte de que o Beethoven precisa, por isso o Beethoven usa o {good}, que a carregou. A mais recente volta a ser tentada na próxima versão ou passadas {hours} horas.",
         "web_cli_host__process_broken": "{plugin}: o processo {process} nunca informou o seu fim, por isso nenhum arranca até reiniciares o Beethoven ou recarregares o plugin",
         "web_cli_host__process_broken_model": "{plugin} ({model}): o processo {process} nunca informou o seu fim, por isso nenhum arranca até reiniciares o Beethoven ou recarregares o plugin",
         "web_cli_host__agent_joined": "{plugin}: {role} entra no seu processo em {route} como {how} ({n} em curso)",

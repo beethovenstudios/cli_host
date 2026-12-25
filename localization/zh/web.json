@@ -25,6 +25,8 @@
         "web_cli_host__process_waiting": "{plugin}: {action} 等到进程不再承载任何人",
         "web_cli_host__process_refused": "{plugin}: {why}；在下次加载之前，其路由不会运行。如需重试，请重新加载插件或重启 Beethoven",
         "web_cli_host__process_refused_mod_missing": "{plugin}：{name} 未加载 Beethoven 与其代理通信所需的部分。必须允许其插件和钩子。如果 {name} 由您的组织管理，组织可能已将它们关闭。",
+        "web_cli_host__process_refused_mod_missing_pinned": "{plugin}：{name} 未加载 Beethoven 与其代理通信所需的部分。更早的版本可以加载，但您为此插件批准的是一个指定的程序，Beethoven 不会启动其他程序。",
+        "web_cli_host__process_last_good": "{plugin}：{name} {newest} 未加载 Beethoven 所需的部分，因此 Beethoven 改用能加载它的 {good}。出现下一个版本或 {hours} 小时后会再次尝试最新版本。",
         "web_cli_host__process_broken": "{plugin}: 其进程 {process} 从未报告退出，因此在你重启 Beethoven 或重新加载插件之前不会再启动进程",
         "web_cli_host__process_broken_model": "{plugin} ({model}): 其进程 {process} 从未报告退出，因此在你重启 Beethoven 或重新加载插件之前不会再启动进程",
         "web_cli_host__agent_joined": "{plugin}: {role} 以{how}的身份加入其在 {route} 上的进程 (承载 {n} 个)",

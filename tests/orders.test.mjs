@@ -333,3 +333,14 @@ test("Orders.AnOrderWithNoRoomWaitsAndIsWrittenWhenThereIsRoom", () =>
     assert.equal((await first).body.content, "REPLY-ONE");
     assert.equal((await second).body.content, "REPLY-TWO");
   }));
+
+// The bound is on the line the program's queue holds: a vendor's envelope escapes every quote and line end of the order once more.
+test("Orders.AnOrderOfQuotesAndLineEndsIsMeasuredAsTheLineItIsWrittenAs", () =>
+  withMod({ edit: (facts) => { facts.process.host.order_bytes = 4000; } }, async (rig) => {
+    const call = rig.post("", "AS-ENVELOPE" + '"\n'.repeat(600));
+    const proc = await proven(rig);
+    await rig.settle();
+    assert.equal(proc.lines().length, 0, `a line past the bound was written: ${JSON.stringify(proc.lines()[0] ?? "").length} characters`);
+    const said = String((await call).body.error);
+    assert.ok(said.includes("4000"), said);
+  }));

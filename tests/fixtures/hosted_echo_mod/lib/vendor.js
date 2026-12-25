@@ -178,6 +178,9 @@ export function cliSend(params) {
     // An order is a line of its own, as the mod reads it.
     const plan = noLines(isObject(params.state) ? params.state : { n: 0 });
     plan.stdin_lines = ["bvn-order:" + JSON.stringify(params.order)];
+    // An order whose text asks for an envelope is written inside one, as a program that takes JSON lines is written: every quote and
+    // line end of the order is then escaped once more.
+    if (params.order.text.indexOf("AS-ENVELOPE") >= 0) plan.stdin_lines = [JSON.stringify({ user: plan.stdin_lines[0] })];
     // An order whose text asks for no room is planned once with more lines than the program's input queue holds.
     if (!crowded && params.order.text.indexOf("NO-ROOM-ONCE") >= 0) {
       crowded = true;
@@ -293,4 +296,10 @@ export function cliUsage(params) { return answer("cliUsage", params); }
 export function installArgv(params) {
   const platform = isObject(params) && typeof params.platform === "string" ? params.platform : "";
   return { argv: [platform === "windows" ? "host_cli_setup.exe" : "host_cli_setup", "--quiet"] };
+}
+
+// The version is the first dotted number the made-up program printed.
+export function cliVersion(params) {
+  const found = /\d+\.\d+\.\d+/.exec(typeof params.stdout === "string" ? params.stdout : "");
+  return { version: found === null ? "" : found[0] };
 }

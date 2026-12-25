@@ -25,6 +25,8 @@
         "web_cli_host__process_waiting": "{plugin}: {action} は誰も乗っていなくなるまで待ちます",
         "web_cli_host__process_refused": "{plugin}: {why}。次に読み込むまで、このルートは動作しません。再試行するには、プラグインを再読み込みするか Beethoven を再起動してください",
         "web_cli_host__process_refused_mod_missing": "{plugin}: Beethoven がエージェントと通信するために必要な部分が {name} に読み込まれませんでした。プラグインとフックを許可する必要があります。組織が {name} を管理している場合は、無効にされている可能性があります。",
+        "web_cli_host__process_refused_mod_missing_pinned": "{plugin}: Beethoven がエージェントと通信するために必要な部分が {name} に読み込まれませんでした。以前のバージョンなら読み込めますが、このプラグインで承認されたプログラムは一つだけなので、Beethoven は他のプログラムを起動しません。",
+        "web_cli_host__process_last_good": "{plugin}: {name} {newest} は Beethoven に必要な部分を読み込まなかったため、Beethoven は読み込めた {good} を使います。最新版は次のバージョンが出たとき、または {hours} 時間後にもう一度試します。",
         "web_cli_host__process_broken": "{plugin}: プロセス {process} の終了が確認できなかったため、Beethoven を再起動するかプラグインを再読み込みするまで新しいプロセスは起動しません",
         "web_cli_host__process_broken_model": "{plugin} ({model}): プロセス {process} の終了が確認できなかったため、Beethoven を再起動するかプラグインを再読み込みするまで新しいプロセスは起動しません",
         "web_cli_host__agent_joined": "{plugin}: {role} が {route} で {how} としてプロセスに加わりました (実行中 {n})",

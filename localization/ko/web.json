@@ -25,6 +25,8 @@
         "web_cli_host__process_waiting": "{plugin}: {action}은(는) 아무도 태우지 않을 때까지 기다립니다",
         "web_cli_host__process_refused": "{plugin}: {why}. 다음에 다시 불러올 때까지 이 경로는 실행되지 않습니다. 다시 시도하려면 플러그인을 다시 불러오거나 Beethoven을 다시 시작하세요",
         "web_cli_host__process_refused_mod_missing": "{plugin}: Beethoven이 에이전트와 대화하는 데 필요한 부분을 {name}이(가) 불러오지 않았습니다. 플러그인과 훅이 허용되어야 합니다. 조직에서 {name}을(를) 관리하는 경우 꺼 두었을 수 있습니다.",
+        "web_cli_host__process_refused_mod_missing_pinned": "{plugin}: Beethoven이 에이전트와 대화하는 데 필요한 부분을 {name}이(가) 불러오지 않았습니다. 이전 버전이라면 불러오겠지만, 이 플러그인에는 승인한 프로그램이 하나뿐이므로 Beethoven은 다른 것을 시작하지 않습니다.",
+        "web_cli_host__process_last_good": "{plugin}: {name} {newest}이(가) Beethoven에 필요한 부분을 불러오지 않아, Beethoven은 불러온 {good}을(를) 사용합니다. 최신 버전은 다음 버전이 나오거나 {hours}시간 후에 다시 시도합니다.",
         "web_cli_host__process_broken": "{plugin}: 프로세스 {process}의 종료가 확인되지 않아, Beethoven을 다시 시작하거나 플러그인을 다시 불러오기 전에는 새 프로세스가 시작되지 않습니다",
         "web_cli_host__process_broken_model": "{plugin} ({model}): 프로세스 {process}의 종료가 확인되지 않아, Beethoven을 다시 시작하거나 플러그인을 다시 불러오기 전에는 새 프로세스가 시작되지 않습니다",
         "web_cli_host__agent_joined": "{plugin}: {role}이(가) {route}에서 {how}(으)로 프로세스에 합류했습니다 (실행 중 {n})",

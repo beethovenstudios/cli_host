@@ -25,6 +25,8 @@
         "web_cli_host__process_waiting": "{plugin}: {action} ждёт, пока процесс никого не несёт",
         "web_cli_host__process_refused": "{plugin}: {why}; его маршруты не работают до следующей загрузки. Чтобы попробовать снова, перезагрузите плагин или перезапустите Beethoven",
         "web_cli_host__process_refused_mod_missing": "{plugin}: {name} не загрузил часть, которая нужна Beethoven для связи с его агентами. Плагины и хуки должны быть разрешены. Если {name} управляет ваша организация, она могла их отключить.",
+        "web_cli_host__process_refused_mod_missing_pinned": "{plugin}: {name} не загрузил часть, которая нужна Beethoven для связи с его агентами. Более ранняя версия загрузила бы, но для этого плагина вы одобрили одну программу, и Beethoven не запускает другую.",
+        "web_cli_host__process_last_good": "{plugin}: {name} {newest} не загрузил часть, нужную Beethoven, поэтому Beethoven использует {good}, который её загрузил. Новейшая версия будет проверена снова с выходом следующей или через {hours} ч.",
         "web_cli_host__process_broken": "{plugin}: процесс {process} так и не сообщил о завершении, поэтому новые процессы не запускаются, пока вы не перезапустите Beethoven или не перезагрузите плагин",
         "web_cli_host__process_broken_model": "{plugin} ({model}): процесс {process} так и не сообщил о завершении, поэтому новые процессы не запускаются, пока вы не перезапустите Beethoven или не перезагрузите плагин",
         "web_cli_host__agent_joined": "{plugin}: {role} входит в его процесс на {route} как {how} (выполняется: {n})",

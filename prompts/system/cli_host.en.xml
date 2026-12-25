@@ -28,5 +28,6 @@
   <bvn-section id="cli_host.order_refused" agents="cli"><p>cli plugin {plugin}: the subagent was not started: {why}</p></bvn-section>
   <bvn-section id="cli_host.order_lost" agents="cli"><p>cli plugin {plugin}: the program did not take Beethoven's order for the subagent</p></bvn-section>
   <bvn-section id="cli_host.mod_missing" agents="cli"><p>{name} did not load the part Beethoven needs to talk to its agents. Its plugins and hooks must be allowed. If your organisation manages {name}, it may have turned them off.</p></bvn-section>
+  <bvn-section id="cli_host.mod_missing_pinned" agents="cli"><p>{name} did not load the part Beethoven needs to talk to its agents. An earlier version would, but you approved one program for this plugin, and Beethoven starts no other.</p></bvn-section>
   <bvn-section id="cli_host.no_subagent_model" agents="cli"><p>the host session defines no subagent on the model '{model}'</p></bvn-section>
 </bvn-prompt>
