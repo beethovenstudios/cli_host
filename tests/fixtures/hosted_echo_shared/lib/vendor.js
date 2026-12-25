@@ -106,6 +106,12 @@ export function cliOpen(params) {
 let sendRefused = false;
 
 export function cliSend(params) {
+  if (isObject(params) && typeof params.call === "string" && isObject(params.order)) {
+    // An order is a send of its own, as a mod reads it.
+    const plan = noLines(isObject(params.state) ? params.state : { n: 0 });
+    plan.stdin_lines = [JSON.stringify({ send: params.call, text: "bvn-order:" + JSON.stringify(params.order) })];
+    return plan;
+  }
   if (isObject(params) && typeof params.call === "string" && typeof params.text === "string") {
     if (!sendRefused && params.text.indexOf("REFUSE-SEND") >= 0) {
       sendRefused = true;

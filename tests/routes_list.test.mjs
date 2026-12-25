@@ -497,10 +497,10 @@ test("CliHostRoutes.AProcessOfServerSessionsKeepsTheConversationWithNoConversati
     facts.process.carries = facts.process.carries.filter((name) => name !== "conversation");
   }, true));
 
-// A vendor whose one process carries every agent as a subagent of its host keeps a conversation when the host names the tool that
-// continues a subagent it started.
+// A vendor whose one process carries every agent as a subagent of its host keeps a conversation when the host continues a subagent it
+// started.
 test("CliHostRoutes.AHostThatContinuesItsSubagentsKeepsTheConversation", () =>
-  keepsOn("hosted_echo_host", (facts) => { facts.process.host.continue_tool = "Resume"; }, true));
+  keepsOn("hosted_echo_host", (facts) => { facts.process.host.continues = true; }, true));
 
 // ---- the routes list ---------------------------------------------------------------------------------------------------------
 

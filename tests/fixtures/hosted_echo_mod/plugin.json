@@ -1,0 +1,56 @@
+{
+  "manifest": 1,
+  "id": "hosted_echo_mod",
+  "name": "Hosted Echo Mod",
+  "version": "0.1.0",
+  "api": 1,
+  "entry": "main.js",
+  "requires": [
+    "cli_host"
+  ],
+  "provides": {
+    "llm_style": {
+      "styles": [
+        "cli"
+      ]
+    },
+    "route_source": {},
+    "account": {}
+  },
+  "capabilities": {
+    "process": {
+      "programs": [
+        "host_cli"
+      ],
+      "max_live": 2,
+      "per": "plugin"
+    },
+    "folder": {},
+    "clock": {},
+    "events": {
+      "hears": [
+        "engine.role_routes"
+      ]
+    },
+    "usage": {},
+    "config": {},
+    "prompts": {},
+    "installer": {},
+    "console": {},
+    "relay": {},
+    "serve": {},
+    "locale": {
+      "prefix": "web_hosted_echo_mod__"
+    },
+    "dialog": {}
+  },
+  "targets": {
+    "update": {
+      "act": "update",
+      "program": "host_cli",
+      "args": [
+        "update"
+      ]
+    }
+  }
+}

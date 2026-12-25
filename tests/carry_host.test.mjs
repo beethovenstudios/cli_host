@@ -1,6 +1,5 @@
 // The library's host sessions: a process that hosts sessions starts with the definitions of its plugin's routes, carries a call whose
-// fixed field differs as a subagent of its host session, carries every coordinator agent the same way, holds lines while a turn runs,
-// and files the usage of every turn where it belongs.
+// fixed field differs as a subagent of its host session, carries every coordinator agent the same way, and files the usage of every turn where it belongs.
 // SPDX-License-Identifier: Apache-2.0
 //
 // Each case loads the library and one vendor fixture into the run mode and plays the made-up CLI by hand on the scripted child: it
@@ -8,8 +7,8 @@
 // the CLI would print. hosted_echo_host is a conversation that carries other agents as subagents; hosted_echo_shared is a server that
 // carries many sessions and a host session among them.
 //
-// A carried request is a call on a named conversation whose model differs from the host's. The line the library writes for it holds
-// a ticket (32 hexadecimal digits); the CLI's model starts the subagent with the ticket in its prompt.
+// A carried request is a call on a named conversation whose model differs from the host's. The library writes it as one order,
+// which starts a subagent; the made-up CLI calls its subagent tool with the order's own words.
 // This file holds the cases of: a host session carries requests; a server carries a host session; the definitions a host starts with; a served process leaves nothing behind; a host conversation runs on its block's mode; a host start names Beethoven's server; a model whose plan has lapsed.
 
 import { test } from "node:test";
@@ -29,41 +28,46 @@ const WORKING_DIR_WORDS = "Your project is your working directory.";
 
 // ---- the events the made-up CLI prints ---------------------------------------------------------------------------------------
 
-const spawnedEvent = (useId, caller) => ({ name: "spawned", call_id: useId, caller });
+/** The order each start the cases made is for, by the start's tool use. */
+const startedFor = new Map();
+
+/** A subagent's start under its order's title, then the order's outcome and the result of its line. */
+const spawnedEvent = (useId, caller) => {
+  const order = startedFor.get(useId);
+  const spawned = { name: "spawned", call_id: useId, caller, title: order?.title ?? "" };
+  return order === undefined ? spawned
+    : [spawned, { name: "outcome", n: order.n, id: caller }, { name: "turn_end", host_own: true }];
+};
 
 const deltaEvent = (caller, text) => ({ name: "reply_delta", caller, text });
 
 const doneEvent = (useId) => ({ name: "tool_done", call_id: useId });
 
-/** The end of the host conversation's own turn (it names no call). */
-const hostEnd = () => ({ name: "turn_end" });
-
-/** The end of a host session's turn on a server, which names the host session's call. */
-const hostEndOf = (call) => ({ name: "turn_end", call });
-
 const usageEvent = (input, cached, output) => ({ name: "usage", input, cached, output });
 
 const hostOwnUsage = () => ({ ...usageEvent(4, 4612, 166), host_own: true });
 
-// ---- tickets and lines -------------------------------------------------------------------------------------------------------
+// ---- orders and lines --------------------------------------------------------------------------------------------------------
 
-/** The first run of 32 hexadecimal digits in @p text (a ticket), or "". */
-const firstTicket = (text) => (/[0-9a-fA-F]{32}/.exec(text) ?? [""])[0];
+/** What every order's line begins with. */
+const ORDER = "bvn-order:";
 
-/** The message texts written to a process: a host's user lines, a server's open and send texts. */
+/** The message texts written to a process: a host's order lines, a server's open and send texts. */
 function textsOf(proc) {
   const out = [];
   for (const line of proc.lines()) {
-    if (!line || typeof line !== "object") continue;
-    if (typeof line.user === "string") out.push(line.user);
+    if (typeof line === "string") out.push(line);
+    else if (!line || typeof line !== "object") continue;
+    else if (typeof line.user === "string") out.push(line.user);
     else if (typeof line.text === "string") out.push(line.text);
   }
   return out;
 }
 
-/** The ticket of every message written that holds one, in order. */
-const ticketsOf = (proc) => textsOf(proc).map(firstTicket).filter((one) => one !== "");
+/** The orders written to a process, in order. */
+const ordersOf = (proc) => textsOf(proc).filter((one) => one.startsWith(ORDER)).map((one) => JSON.parse(one.slice(ORDER.length)));
 
+/** The distinct members of @p all. */
 const distinct = (all) => [...new Set(all)];
 
 const written = (proc, needle) => textsOf(proc).some((text) => text.includes(needle));
@@ -77,7 +81,7 @@ async function awaitUntil(proc, done) {
   }
 }
 
-const awaitTickets = (proc, count) => awaitUntil(proc, () => distinct(ticketsOf(proc)).length >= count);
+const awaitOrders = (proc, count) => awaitUntil(proc, () => ordersOf(proc).length >= count);
 
 /** The call id of the open line whose text holds @p needle, or "". */
 const openHolding = (proc, needle) => proc.lines().find((line) => line && typeof line === "object" && "open" in line && String(line.text ?? "").includes(needle))?.open ?? "";
@@ -93,10 +97,14 @@ const interruptsOf = (proc) => proc.lines().filter((line) => line && typeof line
 
 // ---- the CLI's tool calls ----------------------------------------------------------------------------------------------------
 
-/** The CLI's model calling its subagent tool @p tool for the subagent @p agent with @p prompt. */
-const spawnInput = (tool, agent, prompt, useId, caller = "") => ({
-  tool_name: tool, tool_input: { subagent_type: agent, prompt, description: "a subagent" }, tool_use_id: useId, agent_id: caller,
-});
+/** The CLI's subagent tools as @p order makes them: a start by @p tool, a continue by the send, both by the host's own
+ *  conversation, with no caller. */
+const startInput = (order, useId, tool = "Task") => {
+  startedFor.set(useId, order);
+  return order.do === "continue"
+    ? { tool_name: "SendMessage", tool_input: { to: order.id, message: order.text }, tool_use_id: useId, agent_id: "" }
+    : { tool_name: tool, tool_input: { subagent_type: order.agent, prompt: order.text, description: order.title }, tool_use_id: useId, agent_id: "" };
+};
 
 /** A search a subagent named @p caller makes (the host's own call when @p caller is empty). */
 const grepInput = (pattern, useId, caller) => ({ tool_name: "Grep", tool_input: { pattern }, tool_use_id: useId, agent_id: caller });
@@ -113,6 +121,9 @@ const rolesOn = (...entries) => ({ routes: entries.map((one) => ({ role: "file_w
 
 /** The edit that takes "subagents" out of a process block's carries. */
 const dropSubagents = (facts) => { facts.process.carries = facts.process.carries.filter((one) => one !== "subagents"); };
+
+/** @p proc whose say takes the lists an event helper answers as events of the one line. */
+const flat = (proc) => ({ ...proc, say: (events) => proc.say(events.flat()) });
 
 // ---- the rig -----------------------------------------------------------------------------------------------------------------
 
@@ -195,7 +206,7 @@ async function withHost(vendorName, options, body) {
     },
     async process(index) {
       await engine.changed(() => started.length > index, `process ${index} never started`);
-      return server(started[index]);
+      return flat(server(started[index]));
     },
     spawns: () => started.length,
     hook: async (index, input) => {
@@ -235,11 +246,11 @@ async function withHost(vendorName, options, body) {
   }
 }
 
-/** Plays the CLI's model for the request whose ticket is @p ticket: it starts the subagent, and when the start is allowed prints the
- *  subagent's text, its end and the end of the host's turn. Answers what the hook printed. */
-async function runSubagent(rig, proc, index, ticket, useId, caller, answer) {
-  const printed = await rig.hook(index, spawnInput("Task", "general", `go ${ticket}`, useId));
-  if (printed.allow) proc.say([spawnedEvent(useId, caller), deltaEvent(caller, answer), doneEvent(useId), hostEnd()]);
+/** Plays the CLI for @p order: it starts the subagent, and when the start is allowed prints the
+ *  subagent's text and its end. Answers what the hook printed. */
+async function runSubagent(rig, proc, index, order, useId, caller, answer) {
+  const printed = await rig.hook(index, startInput(order, useId));
+  if (printed.allow) proc.say([spawnedEvent(useId, caller), deltaEvent(caller, answer), doneEvent(useId)]);
   return printed;
 }
 
@@ -257,10 +268,10 @@ test("CliHostCarry.CarriedSubagentIsServedUnderItsRequester", () =>
     const x = rig.call("chat", "TEXT-OF-X", { agent: "x" });
     const y = rig.call("reviewer", "TEXT-OF-Y", { agent: "y" });
     const proc = await rig.process(0);
-    await awaitTickets(proc, 2);
-    const tickets = distinct(ticketsOf(proc));
-    const first = await rig.hook(0, spawnInput("Task", "general", `go ${tickets[0]}`, "u1"));
-    const second = await rig.hook(0, spawnInput("Task", "general", `go ${tickets[1]}`, "u2"));
+    await awaitOrders(proc, 2);
+    const orders = ordersOf(proc);
+    const first = await rig.hook(0, startInput(orders[0], "u1"));
+    const second = await rig.hook(0, startInput(orders[1], "u2"));
     assert.ok(first.allow, first.reason);
     assert.ok(second.allow, second.reason);
     const firstIsX = String(first.input.prompt ?? "").includes("TEXT-OF-X");
@@ -277,7 +288,7 @@ test("CliHostCarry.CarriedSubagentIsServedUnderItsRequester", () =>
     assert.equal(rig.served("x"), 1, "a caller no request started was served");
     assert.equal(rig.served("y"), 1, "a caller no request started was served");
 
-    proc.say([deltaEvent(yCaller, "for y"), doneEvent(yUse), deltaEvent(xCaller, "for x"), doneEvent(xUse), hostEnd()]);
+    proc.say([deltaEvent(yCaller, "for y"), doneEvent(yUse), deltaEvent(xCaller, "for x"), doneEvent(xUse)]);
     assert.equal((await x).body.content, "for x");
     assert.equal((await y).body.content, "for y");
     assert.equal(rig.spawns(), 1);
@@ -289,8 +300,8 @@ test("CliHostCarry.ACallOfTheHostItselfIsNeverServedAsTheOneCarriedAgent", () =>
   withHost(HOST, {}, async (rig) => {
     const x = rig.call("chat", "TEXT-OF-X", { agent: "x" });
     const proc = await rig.process(0);
-    await awaitTickets(proc, 1);
-    const started = await rig.hook(0, spawnInput("Task", "general", `go ${distinct(ticketsOf(proc))[0]}`, "u1"));
+    await awaitOrders(proc, 1);
+    const started = await rig.hook(0, startInput(ordersOf(proc)[0], "u1"));
     assert.ok(started.allow, started.reason);
     await proc.say([spawnedEvent("u1", "a1")]);
     const unnamed = await rig.hook(0, grepInput("needle", "h1", ""));
@@ -302,27 +313,8 @@ test("CliHostCarry.ACallOfTheHostItselfIsNeverServedAsTheOneCarriedAgent", () =>
     const own = await rig.hook(0, grepInput("needle", "g1", "a1"));
     assert.ok(own.allow, own.reason);
     assert.equal(rig.served("x"), 1);
-    proc.say([deltaEvent("a1", "for x"), doneEvent("u1"), hostEnd()]);
+    proc.say([deltaEvent("a1", "for x"), doneEvent("u1")]);
     assert.equal((await x).body.content, "for x");
-  }));
-
-// A start the host made for a ticket is a served call of the request that minted the ticket: when the CLI says that start ended, the
-// serve handler is told it is over (serve.done) under the agent of that request and on the relay key it came on, so no agent the host
-// carried is lost track of.
-test("CliHostCarry.TheEndOfACarriedStartIsToldToTheHandlerUnderItsRequestsAgent", () =>
-  withHost(HOST, {}, async (rig) => {
-    const x = rig.call("chat", "TEXT-OF-X", { agent: "x" });
-    const proc = await rig.process(0);
-    await awaitTickets(proc, 1);
-    const started = await runSubagent(rig, proc, 0, distinct(ticketsOf(proc))[0], "u1", "a1", "for x");
-    assert.ok(started.allow, started.reason);
-    assert.equal((await x).body.content, "for x");
-    await rig.settle();
-    const { dones } = rig.state;
-    assert.equal(dones.length, 1, "the end of the carried start was never told to the serve handler");
-    assert.equal(dones[0].agent_name, "x", "the end was told under an agent other than the request's");
-    assert.equal(dones[0].call, "u1");
-    assert.equal(dones[0].key, "run-key-1");
   }));
 
 // A request made while the host is in a turn is written into that turn: the host starts a second subagent while the first runs, in the
@@ -331,84 +323,24 @@ test("CliHostCarry.SecondRequestJoinsTheRunningTurn", () =>
   withHost(HOST, {}, async (rig) => {
     const x = rig.call("chat", "TEXT-OF-X");
     const proc = await rig.process(0);
-    await awaitTickets(proc, 1);
-    const first = await rig.hook(0, spawnInput("Task", "general", `go ${distinct(ticketsOf(proc))[0]}`, "u1"));
+    await awaitOrders(proc, 1);
+    const first = await rig.hook(0, startInput(ordersOf(proc)[0], "u1"));
     assert.ok(first.allow, first.reason);
     await proc.say([spawnedEvent("u1", "a1")]);
 
     const y = rig.call("reviewer", "TEXT-OF-Y");
-    await awaitTickets(proc, 2);
-    const second = await rig.hook(0, spawnInput("Task", "general", `go ${distinct(ticketsOf(proc))[1]}`, "u2"));
+    await awaitOrders(proc, 2);
+    const second = await rig.hook(0, startInput(ordersOf(proc)[1], "u2"));
     assert.ok(second.allow, `the second subagent was refused while the first runs: ${second.reason}`);
     let xDone = false;
     x.then(() => { xDone = true; });
     await rig.settle();
     assert.equal(xDone, false, "the first request ended before its subagent did");
 
-    proc.say([spawnedEvent("u2", "a2"), deltaEvent("a2", "for y"), doneEvent("u2"), deltaEvent("a1", "for x"), doneEvent("u1"), hostEnd()]);
+    proc.say([spawnedEvent("u2", "a2"), deltaEvent("a2", "for y"), doneEvent("u2"), deltaEvent("a1", "for x"), doneEvent("u1")]);
     assert.equal((await x).body.content, "for x");
     assert.equal((await y).body.content, "for y");
     assert.equal(rig.spawns(), 1, "two subagents at once took a second process");
-  }));
-
-// A request no start names by the host's next turn end is written once more; a second miss fails the call with the words the walk
-// reads as a failed call.
-test("CliHostCarry.MissedRequestIsAskedOnceMoreThenFails", () =>
-  withHost(HOST, { library: { start_asks: 2 } }, async (rig) => {
-    const x = rig.call("chat", "TEXT-OF-X");
-    const proc = await rig.process(0);
-    await awaitTickets(proc, 1);
-    const ticket = distinct(ticketsOf(proc))[0];
-
-    proc.say([hostEnd()]);
-    await awaitUntil(proc, () => ticketsOf(proc).length >= 2);
-    const asked = ticketsOf(proc);
-    assert.equal(asked.length, 2);
-    assert.equal(asked[1], ticket, "the request written again is not the one that was missed");
-    let xDone = false;
-    x.then(() => { xDone = true; }, () => { xDone = true; });
-    await rig.settle();
-    assert.equal(xDone, false, "the call failed at the first miss");
-
-    proc.say([hostEnd()]);
-    const answer = await x;
-    assert.equal(answer.body.finish_reason, "error");
-    assert.ok(String(answer.body.error).includes("the host session did not start the subagent"), answer.body.error);
-    assert.equal(ticketsOf(proc).length, 2, "the request was written a third time");
-  }));
-
-// A missed request whose host never called the hook to start a subagent fails saying so: no start of it came to the hook in its turns.
-test("CliHostCarry.AMissedRequestWithNoStartAtTheHookSaysSo", () =>
-  withHost(HOST, { library: { start_asks: 2 } }, async (rig) => {
-    const x = rig.call("chat", "TEXT-OF-X");
-    const proc = await rig.process(0);
-    await awaitTickets(proc, 1);
-    proc.say([hostEnd()]);
-    await awaitUntil(proc, () => ticketsOf(proc).length >= 2);
-    proc.say([hostEnd()]);
-    const answer = await x;
-    assert.equal(answer.body.finish_reason, "error");
-    assert.ok(String(answer.body.error).includes("the host session did not start the subagent"), answer.body.error);
-    assert.ok(String(answer.body.error).includes("no start of it came to the hook"), `the failure does not say that no start reached the hook: ${answer.body.error}`);
-  }));
-
-// A missed request whose start the hook allowed by its ticket, but whose host never said the subagent began, fails saying the start was
-// allowed: the fault is past the hook.
-test("CliHostCarry.AMissedRequestWhoseStartWasAllowedSaysSo", () =>
-  withHost(HOST, { library: { start_asks: 2 } }, async (rig) => {
-    const x = rig.call("chat", "TEXT-OF-X");
-    const proc = await rig.process(0);
-    await awaitTickets(proc, 1);
-    const ticket = distinct(ticketsOf(proc))[0];
-    const allowed = await rig.hook(0, spawnInput("Task", "general", `go ${ticket}`, "u1"));
-    assert.ok(allowed.allow, `the start that carries the ticket is allowed: ${allowed.reason}`);
-    proc.say([hostEnd()]);
-    await awaitUntil(proc, () => ticketsOf(proc).length >= 2);
-    proc.say([hostEnd()]);
-    const answer = await x;
-    assert.equal(answer.body.finish_reason, "error");
-    assert.ok(String(answer.body.error).includes("the host session did not start the subagent"), answer.body.error);
-    assert.ok(String(answer.body.error).includes("allowed at the hook"), `the failure does not say the start was allowed at the hook: ${answer.body.error}`);
   }));
 
 // A route the plugin's routes setting holds on a model the facts do not list (a refreshed model list, or an endpoint file) is defined
@@ -417,8 +349,8 @@ test("CliHostCarry.ARouteOnAModelTheManifestDoesNotListIsCarried", () =>
   withHost(HOST, { settings: routesSetting(routeEntry("hosted_echo_host/medium", "medium")) }, async (rig) => {
     const chat = rig.call("chat", "TEXT-OF-M", { model: "medium", route: "hosted_echo_host/medium" });
     const proc = await rig.process(0);
-    await awaitTickets(proc, 1);
-    assert.ok((await runSubagent(rig, proc, 0, distinct(ticketsOf(proc))[0], "u1", "a1", "carried-medium")).allow);
+    await awaitOrders(proc, 1);
+    assert.ok((await runSubagent(rig, proc, 0, ordersOf(proc)[0], "u1", "a1", "carried-medium")).allow);
     assert.equal((await chat).body.content, "carried-medium");
     assert.equal(rig.spawns(), 1);
     assert.ok(defines(await rig.definitions(0), "medium"), `the host's start defined no subagent on the registered model: ${JSON.stringify(await rig.definitions(0))}`);
@@ -429,8 +361,8 @@ test("CliHostCarry.AModelThatIsOffIsNeitherARouteModelNorASubagent", () =>
   withHost(HOST, { edit: (facts) => { facts.models = [{ id: "small", on: true }, { id: "large" }]; } }, async (rig) => {
     const chat = rig.call("chat", "TEXT-OF-S", { model: "small" });
     const proc = await rig.process(0);
-    await awaitTickets(proc, 1);
-    assert.ok((await runSubagent(rig, proc, 0, distinct(ticketsOf(proc))[0], "u1", "a1", "carried-small")).allow);
+    await awaitOrders(proc, 1);
+    assert.ok((await runSubagent(rig, proc, 0, ordersOf(proc)[0], "u1", "a1", "carried-small")).allow);
     await chat;
     const definitions = await rig.definitions(0);
     assert.ok(defines(definitions, "small"), `the host's start defined no subagent on the model that is on: ${JSON.stringify(definitions)}`);
@@ -451,8 +383,8 @@ test("CliHostCarry.ACarriedCallOnAnEffortIdFindsItsDefinition", () =>
   }, async (rig) => {
     const reviewer = rig.call("reviewer", "TEXT-OF-R", { model: "large-low" });
     const proc = await rig.process(0);
-    await awaitTickets(proc, 1);
-    assert.ok((await runSubagent(rig, proc, 0, distinct(ticketsOf(proc))[0], "u1", "a1", "done 1")).allow);
+    await awaitOrders(proc, 1);
+    assert.ok((await runSubagent(rig, proc, 0, ordersOf(proc)[0], "u1", "a1", "done 1")).allow);
     assert.equal((await reviewer).body.content, "done 1");
     assert.equal(rig.spawns(), 1);
     const definitions = await rig.definitions(0);
@@ -467,8 +399,8 @@ test("CliHostCarry.TwoKeyedRoutesAtOneAddressAreTwoDefinitions", () =>
   }, async (rig) => {
     const chat = rig.call("chat", "TEXT-OF-C");
     const proc = await rig.process(0);
-    await awaitTickets(proc, 1);
-    assert.ok((await runSubagent(rig, proc, 0, distinct(ticketsOf(proc))[0], "u1", "a1", "carried")).allow);
+    await awaitOrders(proc, 1);
+    assert.ok((await runSubagent(rig, proc, 0, ordersOf(proc)[0], "u1", "a1", "carried")).allow);
     await chat;
     const definitions = await rig.definitions(0);
     const keys = [];
@@ -487,7 +419,7 @@ test("CliHostCarry.TheHostsOwnUsageCarriesTheRouteKeyOfTheHostsModel_ACarriedCal
   withHost(HOST, {}, async (rig) => {
     rig.call("chat", "CHAT-ASKS", { route: "hosted_echo_host/large", routeKey: "plugin:hosted_echo_host/large" });
     const proc = await rig.process(0);
-    await awaitTickets(proc, 1);
+    await awaitOrders(proc, 1);
     proc.say([hostOwnUsage()]);
     await rig.engine.awaitUsage((lines) => lines.some((one) => one.tokens_in === 4));
     const filed = rig.engine.usage.filter((record) => record.tokens_in === 4);
@@ -499,7 +431,7 @@ test("CliHostCarry.TheHostsOwnUsageCarriesTheRouteKeyOfTheHostsModel_ACarriedCal
 // ---- a server carries a host session -----------------------------------------------------------------------------------------
 
 // A call whose fixed field (an address the server is started with) differs from the running process's, while another call is on it,
-// runs as a subagent of the server's host session: the host is asked with a ticket, the start of the subagent is rewritten to the call's
+// runs as a subagent of the server's host session: the host is written an order, whose start of the subagent names the call's
 // own definition and prompt, its text comes back as the call's reply, and nothing waits for the other call.
 test("CliHostCarry.FixedFieldIsCarriedAsASubagent", () =>
   withHost(SHARED, { settings: routesSetting(routeEntry("far/small", "small", FAR)), roleRoutes: rolesOn({ provider: SHARED, route: "far/small" }) }, async (rig) => {
@@ -508,17 +440,17 @@ test("CliHostCarry.FixedFieldIsCarriedAsASubagent", () =>
     await proc.awaitLines(1);
 
     const b = rig.call("", "REVIEW-ME", { route: "far/small", model: "small", baseUrl: FAR, system: "SYSTEM-R" });
-    await awaitTickets(proc, 1);
+    await awaitOrders(proc, 1);
     assert.equal(rig.spawns(), 1, "a differing fixed field started a second process");
     const hostCall = hostCallOf(proc);
     assert.notEqual(hostCall, "", "no host session was opened in the server");
 
-    const started = await rig.hook(0, spawnInput("Spawn", "general", `go ${distinct(ticketsOf(proc))[0]}`, "u1"));
+    const started = await rig.hook(0, startInput(ordersOf(proc)[0], "u1", "Spawn"));
     assert.ok(started.allow, started.reason);
     assert.ok(String(started.input.subagent_type ?? "").startsWith("bvn_"), JSON.stringify(started.input));
     assert.ok(String(started.input.prompt ?? "").includes("REVIEW-ME"), JSON.stringify(started.input));
 
-    proc.say([spawnedEvent("u1", "a1"), deltaEvent("a1", "carried"), doneEvent("u1"), hostEndOf(hostCall)]);
+    proc.say([spawnedEvent("u1", "a1"), deltaEvent("a1", "carried"), doneEvent("u1")]);
     assert.equal((await b).body.content, "carried");
     let aDone = false;
     a.then(() => { aDone = true; }, () => { aDone = true; });
@@ -562,10 +494,10 @@ test("CliHostCarry.ACarriedSubagentRunsOnEveryFieldItWasCarriedFor", () =>
     await proc.awaitLines(1);
 
     const b = rig.call("", "REVIEW-ME", { route: "far/small", model: "small", effort: "high", baseUrl: FAR, system: "SYSTEM-R" });
-    await awaitTickets(proc, 1);
+    await awaitOrders(proc, 1);
     const hostCall = hostCallOf(proc);
     assert.notEqual(hostCall, "");
-    const started = await rig.hook(0, spawnInput("Spawn", "general", `go ${distinct(ticketsOf(proc))[0]}`, "u1"));
+    const started = await rig.hook(0, startInput(ordersOf(proc)[0], "u1", "Spawn"));
     assert.ok(started.allow, started.reason);
     const agent = started.input.subagent_type;
     const chosen = definitionNamed(await rig.definitions(0, "request.json"), agent);
@@ -574,7 +506,7 @@ test("CliHostCarry.ACarriedSubagentRunsOnEveryFieldItWasCarriedFor", () =>
     assert.equal(chosen.effort, "high");
     assert.equal(chosen.base_url, FAR, "the subagent carried for its address runs on a definition without it");
 
-    proc.say([spawnedEvent("u1", "a1"), deltaEvent("a1", "carried"), doneEvent("u1"), hostEndOf(hostCall)]);
+    proc.say([spawnedEvent("u1", "a1"), deltaEvent("a1", "carried"), doneEvent("u1")]);
     assert.equal((await b).body.content, "carried");
     proc.answer(proc.callOf("A"), "echo:A");
     await a;
@@ -654,10 +586,10 @@ test("CliHostCarry.StopOfOneCarriedAgentLeavesTheOthers", () =>
     const x = rig.call("chat", "TEXT-OF-X", { agent: "x" });
     const y = rig.call("reviewer", "TEXT-OF-Y", { agent: "y" });
     const proc = await rig.process(0);
-    await awaitTickets(proc, 2);
-    const tickets = distinct(ticketsOf(proc));
-    const first = await rig.hook(0, spawnInput("Task", "general", `go ${tickets[0]}`, "u1"));
-    const second = await rig.hook(0, spawnInput("Task", "general", `go ${tickets[1]}`, "u2"));
+    await awaitOrders(proc, 2);
+    const orders = ordersOf(proc);
+    const first = await rig.hook(0, startInput(orders[0], "u1"));
+    const second = await rig.hook(0, startInput(orders[1], "u2"));
     assert.ok(first.allow, first.reason);
     assert.ok(second.allow, second.reason);
     const firstIsX = String(first.input.prompt ?? "").includes("TEXT-OF-X");
@@ -676,7 +608,7 @@ test("CliHostCarry.StopOfOneCarriedAgentLeavesTheOthers", () =>
     assert.equal(rig.served("x"), 0, "a stopped subagent's call was served");
     assert.equal(await doneAfterSettle(rig, y), false, "the other subagent's request ended with the stopped one");
 
-    proc.say([deltaEvent(yCaller, "y-done"), doneEvent(yUse), hostEnd()]);
+    proc.say([deltaEvent(yCaller, "y-done"), doneEvent(yUse)]);
     assert.equal((await y).body.content, "y-done");
     assert.equal(rig.spawns(), 1, "the host process was started again");
   }));
@@ -691,8 +623,8 @@ test("CliHostCarry.TheRoutesCallbackIsAskedOnlyWhenAHostIsMade", () =>
     for (let i = 0; i < 3; i += 1) {
       const chat = rig.call("chat", `TEXT ${i}`);
       const proc = await rig.process(0);
-      await awaitTickets(proc, i + 1);
-      assert.ok((await runSubagent(rig, proc, 0, distinct(ticketsOf(proc)).at(-1), `u${i}`, `a${i}`, "done")).allow);
+      await awaitOrders(proc, i + 1);
+      assert.ok((await runSubagent(rig, proc, 0, ordersOf(proc).at(-1), `u${i}`, `a${i}`, "done")).allow);
       assert.equal((await chat).body.content, "done");
       if (i === 0) startedWith = await rig.definitions(0);
     }
@@ -763,8 +695,8 @@ test("CliHostCarry.ACarriedCallWhoseHostTheHostCallsNotLiveIsCarriedOnANewHost",
     const ended = `plugin.${HOST}.process_ended`;
     const first = rig.call("chat", "REQ-ONE");
     const proc = await rig.process(0);
-    await awaitTickets(proc, 1);
-    assert.ok((await runSubagent(rig, proc, 0, distinct(ticketsOf(proc))[0], "u1", "a1", "carried one")).allow);
+    await awaitOrders(proc, 1);
+    assert.ok((await runSubagent(rig, proc, 0, ordersOf(proc)[0], "u1", "a1", "carried one")).allow);
     assert.equal((await first).body.content, "carried one");
 
     const freed = rig.engine.freed.length;
@@ -775,7 +707,7 @@ test("CliHostCarry.ACarriedCallWhoseHostTheHostCallsNotLiveIsCarriedOnANewHost",
     const second = rig.call("reviewer", "REQ-TWO");
     const renewed = await rig.process(1);
     assert.equal(rig.engine.bus.filter((line) => line.bus === ended).length, 0, "the new host waited for the old host's exit to be told");
-    await awaitTickets(renewed, 1);
+    await awaitOrders(renewed, 1);
     assert.equal(await doneAfterSettle(rig, second), false, "the carried call ended before its subagent ran");
 
     proc.child.stderrEnd();
@@ -784,26 +716,26 @@ test("CliHostCarry.ACarriedCallWhoseHostTheHostCallsNotLiveIsCarriedOnANewHost",
 
 // A carried request whose line the host has not read when the host ends: no start of its subagent was heard and nothing ran, so the host's end
 // tells nothing against the request, and it is carried on a new host process; the call does not fail with the old host's end. This is the window a
-// call seated just as Claude Code exits lands in. The order is fixed by the steps (the line is written and its ticket seen, then the host ends,
+// call seated just as Claude Code exits lands in. The order is fixed by the steps (the line is written and its order seen, then the host ends,
 // then the plugin has read the exit), with no timing.
 test("CliHostCarry.ACarriedRequestWhoseHostEndsBeforeItsSubagentStartedIsCarriedOnANewHost", () =>
   withHost(HOST, {}, async (rig) => {
     const ended = `plugin.${HOST}.process_ended`;
     const first = rig.call("chat", "REQ-ONE");
     const proc = await rig.process(0);
-    await awaitTickets(proc, 1);
-    assert.ok((await runSubagent(rig, proc, 0, distinct(ticketsOf(proc))[0], "u1", "a1", "carried one")).allow);
+    await awaitOrders(proc, 1);
+    assert.ok((await runSubagent(rig, proc, 0, ordersOf(proc)[0], "u1", "a1", "carried one")).allow);
     assert.equal((await first).body.content, "carried one");
 
     const second = rig.call("reviewer", "REQ-TWO");
-    await awaitTickets(proc, 2);
+    await awaitOrders(proc, 2);
     proc.exit(0);
     await rig.engine.awaitBus(ended);
     assert.equal(await doneAfterSettle(rig, second), false, "the carried request ended with the old host's end instead of being carried on a new host");
 
     const renewed = await rig.process(1);
-    await awaitTickets(renewed, 1);
-    assert.ok((await runSubagent(rig, renewed, 1, distinct(ticketsOf(renewed))[0], "u2", "a2", "carried two")).allow);
+    await awaitOrders(renewed, 1);
+    assert.ok((await runSubagent(rig, renewed, 1, ordersOf(renewed)[0], "u2", "a2", "carried two")).allow);
     assert.equal((await second).body.content, "carried two");
     assert.equal(rig.spawns(), 2, "more than one new host was started for the request");
   }));
@@ -831,24 +763,6 @@ test("CliHostCarry.AServedProcessThatExitsLeavesNoRelayKeyOpen", () =>
     assert.equal(rig.state.serves.length, before, "a hook on the key of an exited process reached the serve handler");
   }));
 
-// The open of a server's host session is given the line asked of the host as its transcript as well as its opening, so a CLI that reads
-// either is written the same words.
-test("CliHostCarry.TheHostsOpenIsGivenItsLineAsTheTranscript", () =>
-  withHost(SHARED, { settings: routesSetting(routeEntry("far/small", "small", FAR)), roleRoutes: rolesOn({ provider: SHARED, route: "far/small" }) }, async (rig) => {
-    const a = rig.call("", "A");
-    const proc = await rig.process(0);
-    await proc.awaitLines(1);
-    rig.call("", "REVIEW-ME", { route: "far/small", model: "small", baseUrl: FAR, system: "SYSTEM-R" });
-    await awaitTickets(proc, 1);
-    const hostOpen = proc.lines().filter((line) => line && typeof line === "object" && "open" in line && line.host === true).at(-1);
-    assert.ok(hostOpen, "no host session was opened in the server");
-    assert.ok(hostOpen.text);
-    assert.ok(hostOpen.transcript, "the host's open request carried no transcript");
-    assert.equal(hostOpen.transcript, hostOpen.text, "the host's transcript and opening are not the same words");
-    proc.answer(proc.callOf("A"), "echo:A");
-    await a;
-  }));
-
 // ---- a host conversation runs on its block's mode ----------------------------------------------------------------------------
 
 const startMode = async (rig, index) => (await rig.startRequest(index)).start_mode ?? "";
@@ -861,8 +775,8 @@ test("CliHostCarry.APlainCallOfAHostConversationRunsAsItsSubagent", () =>
   withHost(HOST, {}, async (rig) => {
     const plain = rig.call("", "PLAIN-ASKS");
     const proc = await rig.process(0);
-    await awaitTickets(proc, 1);
-    assert.ok((await runSubagent(rig, proc, 0, distinct(ticketsOf(proc))[0], "u1", "a1", "plain answer")).allow);
+    await awaitOrders(proc, 1);
+    assert.ok((await runSubagent(rig, proc, 0, ordersOf(proc)[0], "u1", "a1", "plain answer")).allow);
     const answer = await plain;
     assert.ok(!answer.body.error, answer.body.error);
     assert.equal(answer.body.content, "plain answer");
@@ -884,19 +798,18 @@ test("CliHostCarry.AHostConversationStartsOnItsBlocksMode_ANamedConversationStar
     assert.equal(await startMode(rig, 0), "mcp", "the host was started on another mode than its block names");
   }));
 
-// The host a call starts is given none of the call's words: the call's words travel in the subagent's request, and the host's first
-// message is not theirs.
+// The host a call starts is given none of the call's words: they travel in the subagent's order alone.
 test("CliHostCarry.AHostAPlainCallStartsIsGivenNoWordsOfTheCall", () =>
   withHost(HOST, {}, async (rig) => {
     rig.call("chat", "CALLERS-WORDS");
     const proc = await rig.process(0);
-    await awaitTickets(proc, 1);
+    await awaitOrders(proc, 1);
     const request = await rig.startRequest(0);
     assert.ok(request && typeof request === "object", "the vendor's start wrote no request");
     assert.equal(startText(request, "opening"), "", JSON.stringify(request));
     assert.equal(startText(request, "transcript"), "", `the start carries the call's transcript: ${JSON.stringify(request)}`);
     assert.ok(!request.messages || request.messages.length === 0, `the start carries the call's messages: ${JSON.stringify(request)}`);
-    assert.equal(written(proc, "CALLERS-WORDS"), false, "the host's first message holds the call's words");
+    assert.ok(textsOf(proc).every((one) => one.startsWith(ORDER)), "the host was written the call's words outside an order");
   }));
 
 // The host a call starts runs at the host's own effort. A host that names none runs at none, not at the call's.
@@ -919,8 +832,8 @@ test("CliHostCarry.ACarriedCallsPromptHoldsItsContextInPlace", () =>
     ];
     rig.call("chat", "ASK-WORDS", { segments });
     const proc = await rig.process(0);
-    await awaitTickets(proc, 1);
-    const started = await rig.hook(0, spawnInput("Task", "general", `go ${distinct(ticketsOf(proc))[0]}`, "u1"));
+    await awaitOrders(proc, 1);
+    const started = await rig.hook(0, startInput(ordersOf(proc)[0], "u1"));
     assert.ok(started.allow, started.reason);
     const prompt = String(started.input.prompt ?? "");
     const first = prompt.indexOf("MEM-BEFORE");
@@ -977,8 +890,8 @@ test("CliHostCarry.ALapsedModelIsNotDefinedAsASubagent", () =>
     rig.engine.stateSeed(HOST, "plans", { lapsed: { gold: { since_ms: 1761000000000, by: "call", words: "Your plan has lapsed" } } });
     const chat = rig.call("chat", "TEXT-OF-L", { model: "large" });
     const proc = await rig.process(0);
-    await awaitTickets(proc, 1);
-    assert.ok((await runSubagent(rig, proc, 0, distinct(ticketsOf(proc))[0], "u1", "a1", "carried-large")).allow);
+    await awaitOrders(proc, 1);
+    assert.ok((await runSubagent(rig, proc, 0, ordersOf(proc)[0], "u1", "a1", "carried-large")).allow);
     await chat;
     const definitions = await rig.definitions(0);
     assert.ok(defines(definitions, "large"), `the host's start defined no subagent on the model its plan covers: ${JSON.stringify(definitions)}`);

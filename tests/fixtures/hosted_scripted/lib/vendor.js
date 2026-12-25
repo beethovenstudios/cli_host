@@ -168,6 +168,12 @@ export function cliOpen(params) {
 }
 
 export function cliSend(params) {
+  if (isObject(params) && typeof params.call === "string" && isObject(params.order)) {
+    // An order is a send of its own, as a mod reads it.
+    const plan = noLines(stateOf(params));
+    plan.stdin_lines = [JSON.stringify({ send: params.call, text: "bvn-order:" + JSON.stringify(params.order) })];
+    return plan;
+  }
   if (isObject(params) && typeof params.call === "string" && typeof params.text === "string") {
     const plan = noLines(stateOf(params));
     plan.stdin_lines = [JSON.stringify({ send: params.call, text: params.text })];

@@ -20,7 +20,7 @@
     "conversation": { "process": "kept", "framing": "lines", "prompt_via": "stdin",
                       "takes_effort": true, "served": "proven" }
   },
-  "tools": { "Task": { "form": "spawn" }, "Grep": { "form": "answer", "aliases": { "pattern": ["query", "regex"] } }, "mcp__bvn__echo": { "form": "mcp" } },
+  "tools": { "Task": { "form": "spawn" }, "SendMessage": { "form": "spawn" }, "Grep": { "form": "answer", "aliases": { "pattern": ["query", "regex"] } }, "mcp__bvn__echo": { "form": "mcp" } },
   "mcp": {
     "offered": true,
     "reason": "",
@@ -32,7 +32,7 @@
     "mode": "mcp",
     "carries": ["subagents"],
     "per_session": [],
-    "host": { "model": "small", "effort": "low", "background": true,
+    "host": { "model": "small", "background": true,
               "subagent_fields": ["model", "effort", "system_prompt", "base_url", "key_env"] }
   },
   "note": "A test plugin; it names no real program.",

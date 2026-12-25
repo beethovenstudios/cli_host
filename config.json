@@ -41,13 +41,6 @@
     "min": 1,
     "max": 32
   },
-  "start_asks": {
-    "value": 3,
-    "label_key": "web_cli_host__start_asks",
-    "help_key": "web_cli_host__start_asks_help",
-    "min": 1,
-    "max": 10
-  },
   "max_turns": {
     "value": 60,
     "label_key": "web_cli_host__max_turns",

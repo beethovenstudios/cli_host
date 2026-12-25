@@ -166,6 +166,16 @@ export function cliOpen(params) {
 }
 
 export function cliSend(params) {
+  if (isObject(params) && isObject(params.order)) {
+    // An order is a line of its own, as the mod reads it.
+    const plan = noLines(isObject(params.state) ? params.state : { n: 0 });
+    refuseOnce(params.order.text);
+    plan.stdin_lines = ["bvn-order:" + JSON.stringify(params.order)];
+    if (params.order.text.indexOf("[rpc]") >= 0) {
+      plan.rpc = [{ method: "noop", params: {} }];
+    }
+    return plan;
+  }
   if (isObject(params) && typeof params.text === "string") {
     const plan = noLines(isObject(params.state) ? params.state : { n: 0 });
     return plannedLine(plan, params, params.text);
@@ -206,6 +216,8 @@ function genericCall(input) {
   };
   if (input.tool_name === "Task") {
     call.spawn = typeof args.subagent_type === "string" ? args.subagent_type : "";
+  } else if (input.tool_name === "SendMessage") {
+    call.spawn = typeof args.to === "string" ? args.to : "";
   } else if (input.tool_name === "Grep") {
     call.served_tool = "search";
     call.served_args = { text: typeof args.pattern === "string" ? args.pattern : "", path: "" };
@@ -253,6 +265,11 @@ export function cliHookReply(params) {
 }
 
 export function cliStop(params) {
+  if (isObject(params) && typeof params.task === "string" && params.task !== "") {
+    // One helper is ended by a control request; the others go on.
+    const line = JSON.stringify({ type: "control_request", request: { subtype: "stop_task", task_id: params.task } });
+    return { stdin_lines: [line], rpc: [], kill: false, state: params.state };
+  }
   if (isObject(params) && typeof params.call === "string") {
     // An interrupt of the host would end every subagent it carries, so a stop writes nothing and kills nothing.
     return { stdin_lines: [], rpc: [], kill: false, state: params.state };
