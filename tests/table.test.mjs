@@ -1222,3 +1222,16 @@ test("LastGood.AnOlderOneThatDoesNotLoadIsNeverToldAsUsed", () => {
     return oneRefusalOnly(rig, () => held.silence());
   });
 });
+
+// The news of a started process names the version that runs: the older one's own where it was started by its path.
+test("LastGood.TheNewsOfAProcessStartedByItsPathNamesThatVersion", () =>
+  withVersions(NEWER, async (rig) => {
+    await fallen(rig);
+    await processAt(rig, 1);
+    await rig.ready(1);
+    await rig.settle();
+    const started = rig.engine.bus.filter((line) => line.bus === `plugin.${MOD}.process_started`);
+    assert.equal(started.length, 2, JSON.stringify(started));
+    assert.equal(started[0].payload.version, "2.0.1", "the newest was not named for itself");
+    assert.equal(started[1].payload.version, "2.0.0", "the process of the older version was told as the newest");
+  }));

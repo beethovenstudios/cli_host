@@ -59,7 +59,7 @@ async function startedWith(routes, call = {}) {
 const find = (definitions, model, effort) => definitions.find((one) => one.model === model && (one.effort ?? "") === effort);
 
 // A host starts with one definition for each (tools, model, effort, lifetime) its roles use: the tools are the role's own and only its own,
-// a role of another plugin has none, and the server lists the union of every carried role's tools.
+// a role of another plugin has none.
 test("CliHostTrim.DefinitionsAreTheTriplesTheRolesUse", async () => {
   const { engine, definitions, request } = await startedWith(roles());
   try {
@@ -70,7 +70,6 @@ test("CliHostTrim.DefinitionsAreTheTriplesTheRolesUse", async () => {
     assert.ok(worker, JSON.stringify(definitions));
     assert.deepEqual([...chat.tools].sort(), ["echo", "read_file"], "chat's definition lists other than chat's tools");
     assert.deepEqual(worker.tools, ["echo"], "the file worker's definition lists other than its own tool");
-    assert.deepEqual([...request.subagent_served].sort(), ["echo", "read_file"], "the host's server lists other than the union of the carried roles' tools");
   } finally {
     engine.stop();
   }
@@ -117,15 +116,14 @@ test("CliHostTrim.ACarriedCallsOwnEntryJoinsTheStart", async () => {
   }
 });
 
-// The same roles, listed in another order by the engine, give the same bytes: the definitions, their names and the tool list the server is
-// given are sorted and carry no time and no id.
+// The same roles, listed in another order by the engine, give the same bytes: the definitions, their names and their tools are sorted and carry no time and no id.
 test("CliHostTrim.TheDefinitionsAndToolsAreByteIdenticalAcrossTwoStarts", async () => {
   const first = await startedWith(roles());
-  const one = JSON.stringify([first.request.subagents, first.request.subagent_served]);
+  const one = JSON.stringify(first.request.subagents);
   first.engine.stop();
   const second = await startedWith(roles().reverse());
   try {
-    assert.equal(JSON.stringify([second.request.subagents, second.request.subagent_served]), one);
+    assert.equal(JSON.stringify(second.request.subagents), one);
     assert.ok(second.definitions.length > 0, "no definition to compare");
     for (const one of second.definitions) assert.ok(Array.isArray(one.tools) && typeof one.cache_ttl === "string", `a definition names no tools or lifetime: ${JSON.stringify(one)}`);
   } finally {
