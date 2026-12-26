@@ -127,6 +127,16 @@ const flat = (proc) => ({ ...proc, say: (events) => proc.say(events.flat()) });
 
 // ---- the rig -----------------------------------------------------------------------------------------------------------------
 
+/** Both orders of two calls made together, and the hook's answer for the first one's start, under `useId`. One order is out at a
+ *  time: the first one's start is decided and its outcome said, then the second is written. */
+async function bothOrders(rig, proc, useId) {
+  await awaitOrders(proc, 1);
+  const first = await rig.hook(0, startInput(ordersOf(proc)[0], useId));
+  await proc.say([{ name: "outcome", n: ordersOf(proc)[0].n }]);
+  await awaitOrders(proc, 2);
+  return { orders: ordersOf(proc), first };
+}
+
 /**
  * An engine with @p vendorName loaded (options: settings, edit, librarySettings, programs); @p body gets the rig:
  * `call(conversation, text, opts)` posts a call under the conversation (a plain call when empty) and answers the post's promise
@@ -268,9 +278,7 @@ test("CliHostCarry.CarriedSubagentIsServedUnderItsRequester", () =>
     const x = rig.call("chat", "TEXT-OF-X", { agent: "x" });
     const y = rig.call("reviewer", "TEXT-OF-Y", { agent: "y" });
     const proc = await rig.process(0);
-    await awaitOrders(proc, 2);
-    const orders = ordersOf(proc);
-    const first = await rig.hook(0, startInput(orders[0], "u1"));
+    const { orders, first } = await bothOrders(rig, proc, "u1");
     const second = await rig.hook(0, startInput(orders[1], "u2"));
     assert.ok(first.allow, first.reason);
     assert.ok(second.allow, second.reason);
@@ -586,9 +594,7 @@ test("CliHostCarry.StopOfOneCarriedAgentLeavesTheOthers", () =>
     const x = rig.call("chat", "TEXT-OF-X", { agent: "x" });
     const y = rig.call("reviewer", "TEXT-OF-Y", { agent: "y" });
     const proc = await rig.process(0);
-    await awaitOrders(proc, 2);
-    const orders = ordersOf(proc);
-    const first = await rig.hook(0, startInput(orders[0], "u1"));
+    const { orders, first } = await bothOrders(rig, proc, "u1");
     const second = await rig.hook(0, startInput(orders[1], "u2"));
     assert.ok(first.allow, first.reason);
     assert.ok(second.allow, second.reason);

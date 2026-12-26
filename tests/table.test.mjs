@@ -1135,6 +1135,8 @@ test("LastGood.AProcessAtWorkIsNotEndedToTryTheNewest", () =>
     // A call of another conversation: it asks for a seat while the first is at work.
     const other = rig.engine.post(turn(rig.vendor, "TEXT-OF-Y", { conversation: "reviewer", role: "reviewer", model: "small", route: "small_route", route_key: "small_route.ini" }));
     other.catch(() => {});
+    // One order is out at a time: the other call's is written once the first one's outcome is read.
+    await old.line(JSON.stringify({ events: [{ name: "outcome", n: 1 }] }));
     await old.awaitStdin(() => old.lines().length > 1);
     assert.equal(rig.processes().length, 2, "a process was started beside the one at work");
     assert.ok(!old.killed && !old.exited, "the process at work was ended to try the newest");

@@ -168,6 +168,31 @@ test("Orders.AConversationGoesOnWithAContinueOfTheNewWordsAlone", () =>
     assert.equal((await second).body.content, "REPLY-TWO");
   }));
 
+// A conversation whose history is replaced (a planner that goes from its questions to its chapters) is sent the new history once,
+// and from then on only what each turn adds to it.
+test("Orders.AReplacedHistoryIsSentOnceAndThenOnlyWhatIsAdded", () =>
+  withMod({}, async (rig) => {
+    const say = (messages) => rig.post("plan", messages[messages.length - 1].content,
+      { messages: messages.map((m) => ({ ...m, text: m.content, segments: [] })) });
+    const user = (content) => ({ role: "user", content });
+    const reply = (content) => ({ role: "assistant", content });
+    const first = say([user("QUESTIONS")]);
+    const proc = await proven(rig);
+    const one = await orderAt(proc, 0);
+    finish(proc, "a1", await carry(rig, proc, one, "a1"), "ANSWERS");
+    await first;
+    const second = say([user("CHAPTER-ONE")]);
+    const two = await orderAt(proc, 1);
+    finish(proc, "a1", await carry(rig, proc, two, "a1"), "TEXT-ONE");
+    await second;
+    const third = say([user("CHAPTER-ONE"), reply("TEXT-ONE"), user("CHAPTER-TWO")]);
+    const three = await orderAt(proc, 2);
+    assert.ok(three.text.includes("CHAPTER-TWO"), three.text);
+    assert.ok(!three.text.includes("CHAPTER-ONE"), `the subagent was sent again what it holds: ${three.text}`);
+    finish(proc, "a1", await carry(rig, proc, three, "a1"), "TEXT-TWO");
+    assert.equal((await third).body.content, "TEXT-TWO");
+  }));
+
 test("Orders.ARefusedContinueOpensTheConversationAfreshOnce", () =>
   withMod({}, async (rig) => {
     const first = rig.post("chat", "TEXT-ONE");
@@ -191,32 +216,66 @@ test("Orders.ARefusedContinueOpensTheConversationAfreshOnce", () =>
     assert.equal(proc.lines().length, 3, "a refused start was tried again");
   }));
 
-test("Orders.TheFirstResultWithNoOutcomeFailsItsOrderAlone", () =>
+// A busy program joins the lines that wait into one prompt, so one order is out at a time: the next goes out on the outcome of the last.
+test("Orders.TheNextOrderIsWrittenOnlyOnceTheLastHasItsOutcome", () =>
   withMod({}, async (rig) => {
     const x = rig.post("", "TEXT-OF-X");
     const proc = await proven(rig);
     const one = await orderAt(proc, 0);
     const y = rig.post("", "TEXT-OF-Y");
+    await rig.settle();
+    assert.equal(proc.lines().length, 1, "a second order was written while the first had no outcome");
+    const first = await carry(rig, proc, one, "a1");
     const two = await orderAt(proc, 1);
-    assert.ok(await rig.hook(0, toolOf(two, "use-2")));
-    proc.say([{ name: "spawned", call_id: "use-2", caller: "a2", title: two.title }, { name: "outcome", n: two.n, id: "a2" }, ...lineResult()]);
-    const failed = (await x).body;
-    assert.equal(failed.finish_reason, "error", `the order with no outcome did not fail: ${JSON.stringify(failed)}`);
-    assert.equal(one.n, 1);
-    finish(proc, "a2", "use-2", "REPLY-Y");
+    finish(proc, "a1", first, "REPLY-X");
+    finish(proc, "a2", await carry(rig, proc, two, "a2"), "REPLY-Y");
+    assert.equal((await x).body.content, "REPLY-X");
     assert.equal((await y).body.content, "REPLY-Y");
+  }));
+
+// A line that came to nothing is a fault of the carrying, not of a model: every order with no outcome is carried on a fresh process.
+test("Orders.AnOrderWithNoOutcomeIsCarriedAgainOnAFreshProcess", () =>
+  withMod({}, async (rig) => {
+    const x = rig.post("", "TEXT-OF-X");
+    const proc = await proven(rig);
+    await orderAt(proc, 0);
+    const y = rig.post("", "TEXT-OF-Y");
+    proc.say(lineResult());
+    const next = await proven(rig, 1);
+    const one = await orderAt(next, 0);
+    finish(next, "b1", await carry(rig, next, one, "b1", 1), "REPLY-ONE");
+    const two = await orderAt(next, 1);
+    finish(next, "b2", await carry(rig, next, two, "b2", 1), "REPLY-TWO");
+    const bodies = [(await x).body, (await y).body];
+    assert.deepEqual(bodies.map((body) => body.content).sort(), ["REPLY-ONE", "REPLY-TWO"], JSON.stringify(bodies));
     await rig.settle();
     assert.ok(ended(proc), "a process whose mod no longer works was kept");
   }));
 
-test("Orders.TokensSpentByTheMainConversationFailTheOrderAndEndTheProcess", () =>
+test("Orders.AFreshProcessThatTakesNoOrderEitherIsJudgedAsAModThatDidNotLoad", () =>
   withMod({}, async (rig) => {
     const call = rig.post("", "TEXT-OF-X");
     const proc = await proven(rig);
-    const order = await orderAt(proc, 0);
-    proc.say([{ name: "outcome", n: order.n, id: "a1" }, ...lineResult(17000)]);
+    await orderAt(proc, 0);
+    proc.say(lineResult());
+    const next = await proven(rig, 1);
+    await orderAt(next, 0);
+    next.say(lineResult());
     const body = (await call).body;
     assert.equal(body.finish_reason, "error", JSON.stringify(body));
+    assert.ok(String(body.error).includes(NOT_LOADED), body.error);
+  }));
+
+test("Orders.TokensSpentByTheMainConversationEndTheProcessAndCarryTheOrderAgain", () =>
+  withMod({}, async (rig) => {
+    const call = rig.post("", "TEXT-OF-X");
+    const proc = await proven(rig);
+    await orderAt(proc, 0);
+    proc.say(lineResult(17000));
+    const next = await proven(rig, 1);
+    const order = await orderAt(next, 0);
+    finish(next, "b1", await carry(rig, next, order, "b1", 1), "REPLY-X");
+    assert.equal((await call).body.content, "REPLY-X");
     await rig.settle();
     assert.ok(ended(proc), "a process whose main conversation was asked was kept");
   }));

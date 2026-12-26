@@ -98,6 +98,16 @@ const flat = (proc) => ({ ...proc, say: (events) => proc.say(events.flat()) });
 
 // ---- the rig -----------------------------------------------------------------------------------------------------------------
 
+/** Both orders of two calls made together, and the hook's answer for the first one's start, under `useId`. One order is out at a
+ *  time: the first one's start is decided and its outcome said, then the second is written. */
+async function bothOrders(rig, proc, useId) {
+  await awaitOrders(proc, 1);
+  const first = await rig.hook(0, startInput(ordersOf(proc)[0], useId));
+  await proc.say([{ name: "outcome", n: ordersOf(proc)[0].n }]);
+  await awaitOrders(proc, 2);
+  return { orders: ordersOf(proc), first };
+}
+
 /**
  * An engine with @p vendorName loaded (options: settings, edit, librarySettings, programs); @p body gets the rig:
  * `call(conversation, text, opts)` posts a call under the conversation (a plain call when empty) and answers the post's promise
@@ -312,6 +322,7 @@ test("CliHostCarry.APartlyWrittenCarriedLineEndsTheHostsProcessAndKeepsNoPlace",
     const proc = await rig.process(0);
     await awaitOrders(proc, 1);
     assert.ok((await rig.hook(0, startInput(ordersOf(proc)[0], "t1"))).allow);
+    await proc.say([spawnedEvent("t1", "a1"), { name: "outcome", n: 1, id: "a1" }]);
 
     const partial = rig.call("reviewer", `REQ-TWO ${mark(RPC)}`);
     assert.equal((await partial).body.finish_reason, "error");
@@ -606,6 +617,7 @@ test("CliHostCarry.AFailedWriteOfACarriedRequestLeavesNoPlaceAmongTheOrders", ()
     const proc = await rig.process(0);
     await awaitOrders(proc, 1);
     assert.ok((await rig.hook(0, startInput(ordersOf(proc)[0], "t1"))).allow);
+    await proc.say([{ name: "outcome", n: 1 }]);
 
     rig.started[0].failNextWrite();
     const failed = await (rig.call("reviewer", "REQ-TWO"));
@@ -629,9 +641,7 @@ test("Carry.TheSystemPromptStartsFramedAsInstructions", () =>
     const x = rig.call("chat", "TEXT-OF-X", { agent: "x", system: "SYSTEM-OF-X {b} and {system}" });
     const y = rig.call("reviewer", "TEXT-OF-Y", { agent: "y" });
     const proc = await rig.process(0);
-    await awaitOrders(proc, 2);
-    const orders = ordersOf(proc);
-    const first = await rig.hook(0, startInput(orders[0], "u1"));
+    const { orders, first } = await bothOrders(rig, proc, "u1");
     const second = await rig.hook(0, startInput(orders[1], "u2"));
     assert.ok(first.allow, first.reason);
     assert.ok(second.allow, second.reason);
@@ -684,10 +694,9 @@ test("Carry.TheRuleAboutTheTagsStandsOnceInEveryRolesInstructions", () =>
     const x = rig.call("chat", "TEXT-OF-X", { agent: "x", system: "SYSTEM-OF-X" });
     const y = rig.call("reviewer", "TEXT-OF-Y", { agent: "y" });
     const proc = await rig.process(0);
-    await awaitOrders(proc, 2);
-    const orders = ordersOf(proc);
+    const { orders, first } = await bothOrders(rig, proc, "u1");
     for (const [at, useId] of ["u1", "u2"].entries()) {
-      const answer = await rig.hook(0, startInput(orders[at], useId));
+      const answer = at === 0 ? first : await rig.hook(0, startInput(orders[at], useId));
       assert.ok(answer.allow, answer.reason);
       const prompt = String(answer.input.prompt ?? "");
       assert.equal(prompt.split(rule).length - 1, 1, `the rule does not stand once: ${prompt}`);
