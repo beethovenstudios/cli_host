@@ -354,22 +354,21 @@ function sectionWords(id, values = {}) {
   return words;
 }
 
-// A call on a model the host was not started with a definition for (a route registered after the host's start) fails in the section
-// cli_host.no_subagent_model, which names the model.
-test("CliHostCarryWords.ACallOnAModelTheHostHasNoSubagentForFailsInTheSectionsWords", () =>
+// A call on a model the host was not started with a definition for (a route registered after the host's start), while that host is at
+// work: another is started that has it, and the call's order is written there.
+test("CliHostCarryWords.ACallOnAModelTheHostHasNoSubagentForIsCarriedOnAHostThatHas", () =>
   withHost(HOST, {}, async (rig) => {
-    const first = rig.call("chat", "TEXT-OF-S", { model: "small" });
+    rig.call("chat", "TEXT-OF-S", { model: "small" });
     const proc = await rig.process(0);
     await awaitOrders(proc, 1);
     assert.ok(!defines(await rig.definitions(0), "medium"), "the case's premise: the host was started with no subagent on medium");
     // A route on a model the host's start did not define: it is registered now, after the host's definitions were made.
-    const second = rig.call("reviewer", "TEXT-OF-M", { model: "medium", route: "hosted_echo_host/medium" });
-    const answer = await second;
-    assert.equal(answer.body.finish_reason, "error");
-    const words = sectionWords("cli_host.no_subagent_model", { model: "medium" });
-    assert.notEqual(words, "");
-    assert.ok(String(answer.body.error).includes(words), `the failure is not the section's words (${words}): ${answer.body.error}`);
-    await stopCall(rig, first);
+    rig.call("reviewer", "TEXT-OF-M", { model: "medium", route: "hosted_echo_host/medium" });
+    const next = await rig.process(1);
+    await awaitOrders(next, 1);
+    assert.ok(ordersOf(next)[0].text.includes("TEXT-OF-M"), ordersOf(next)[0].text);
+    assert.equal(ordersOf(proc).length, 1, "the call was written to the host that lacks its model");
+    assert.ok(!rig.started[0].killed, "the host at work was ended");
   }));
 
 // ---- the fact that a process sends the plugin's route models at a session's open ---------------------------------------------
