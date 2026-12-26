@@ -339,6 +339,15 @@ test("CliHostCall.ACallErrorHoldingALapseWordRecordsItsModelsPlans", () =>
     assert.ok(held.since_ms > 0, "the lapse names no day");
   }));
 
+// The words kept are cut between characters: an emoji the cut falls inside is left out whole, never halved.
+test("CliHostCall.TheWordsKeptOfALapseAreCutBetweenCharacters", () =>
+  withCall({ more: plannedFacts }, async (rig) => {
+    const lead = "Your plan has lapsed ".padEnd(159, "x");
+    await callThatFails(rig, "small", lead + String.fromCodePoint(0x1f600) + " and more");
+    const held = (await rig.engine.stateRead("hosted_echo", "plans")).lapsed.gold;
+    assert.equal(held.words, lead);
+  }));
+
 // A call on a model whose plan has lapsed (pay as you go is off) is refused before anything starts: it fails at once as a missing
 // login, and its error names the plan and the day the lapse was first recorded.
 test("CliHostCall.ACallOnALapsedModelIsRefusedAtOnceAndStartsNothing", () =>
